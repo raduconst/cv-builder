@@ -2,3 +2,10 @@ body {
   margin: 1rem;
   font-family: system-ui, sans-serif;
 }
+
+.cv-viewer {
+  display: block;
+  width: 100%;
+  height: max(297mm, calc(100vw * 297 / 210));
+  border: none;
+}
