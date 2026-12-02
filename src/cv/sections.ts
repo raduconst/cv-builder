@@ -19,7 +19,9 @@ export interface HeaderView {
 }
 
 export interface ExperienceView {
-  title: string | null
+  role: string | null
+  company: string | null
+  location: string | null
   dates: string | null
   bullets: string[]
   technologies: string | null
@@ -74,16 +76,12 @@ function compact<T>(items: readonly (T | null)[]): T[] | null {
 }
 
 // A missing side is omitted. A missing end is left missing.
-function dateSpan(start: string, end: string): string | null {
+// A filled range joins the two parts with a dash. Present is an end value.
+function dateSpan(start: string, end: string, dash: string): string | null {
   const opened = text(start)
   const closed = text(end)
-  if (opened !== null && closed !== null) return `${opened} to ${closed}`
+  if (opened !== null && closed !== null) return `${opened}${dash}${closed}`
   return opened ?? closed
-}
-
-function commaList(parts: readonly string[]): string | null {
-  const kept = texts(parts)
-  return kept.length === 0 ? null : kept.join(', ')
 }
 
 function proficiencyLine(group: TechnicalProficiency): string | null {
@@ -112,26 +110,30 @@ function headerView(header: CvHeader): HeaderView | null {
   return { name, title, contact }
 }
 
-function experienceView(role: ExperienceRole): ExperienceView | null {
-  const title = commaList([role.role, role.company, role.location])
-  const dates = dateSpan(role.start, role.end)
-  const bullets = texts(role.bullets)
-  const technologies = text(role.technologies)
+function experienceView(entry: ExperienceRole): ExperienceView | null {
+  const role = text(entry.role)
+  const company = text(entry.company)
+  const location = text(entry.location)
+  const dates = dateSpan(entry.start, entry.end, ' – ')
+  const bullets = texts(entry.bullets)
+  const technologies = text(entry.technologies)
   if (
-    title === null &&
+    role === null &&
+    company === null &&
+    location === null &&
     dates === null &&
     bullets.length === 0 &&
     technologies === null
   ) {
     return null
   }
-  return { title, dates, bullets, technologies }
+  return { role, company, location, dates, bullets, technologies }
 }
 
 function educationView(entry: EducationEntry): EducationView | null {
   const credential = text(entry.credential)
   const institution = text(entry.institution)
-  const years = dateSpan(entry.start, entry.end)
+  const years = dateSpan(entry.start, entry.end, '–')
   if (credential === null && institution === null && years === null) return null
   return { credential, institution, years }
 }

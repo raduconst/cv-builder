@@ -1,3 +1,53 @@
+@import '@fontsource/inter/latin-400.css';
+@import '@fontsource/inter/latin-500.css';
+@import '@fontsource/inter/latin-ext-400.css';
+@import '@fontsource/inter/latin-ext-500.css';
+
+/*
+  App chrome, matched to design/design-example.pdf (measured from the
+  render at 1280px: card width 440, field height 36.5, gaps 13.6).
+
+  Two text tones in the form. Fields that sit directly in a card (Header,
+  Summary, bullets) use the ink. Fields inside nested entry cards use the
+  muted stone gray. Only weights 400 and 500 are used.
+*/
+
+:root {
+  --cv-ink: #1c1917;
+  --cv-text-soft: #57534e;
+  --cv-muted: #78716c;
+  --cv-faint: #a8a29e;
+  --cv-faint-ink: #d6d3d1;
+  --cv-line: #e7e5e4;
+  --cv-line-dashed: #d6d3d1;
+  --cv-fill: #fafaf9;
+  --cv-paper: #ffffff;
+  --cv-panel: #edebeb;
+  --cv-frame-outer: #d8d5d5;
+  --cv-frame-inner: #c5c1c1;
+  --cv-danger: #e11d48;
+  --cv-ok: #10b981;
+  --cv-radius-card: 1.125rem;
+  --cv-radius-entry: 1rem;
+  --cv-radius-field: 0.5rem;
+  --cv-field-height: 2.33rem;
+  --cv-gap: 0.92rem;
+  --cv-pad: 1.1rem;
+  --cv-font: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --cv-chevron-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6.25l4 4 4-4' fill='none' stroke='%231c1917' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --cv-chevron-faint: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6.25l4 4 4-4' fill='none' stroke='%23a8a29e' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --cv-tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.6 8.4l3 3 5.8-6.4' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  color: var(--cv-ink);
+  font-family: var(--cv-font);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.45;
+  color-scheme: light;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-size-adjust: 100%;
+}
+
 *,
 *::before,
 *::after {
@@ -6,20 +56,8 @@
 
 body {
   margin: 0;
-  padding: 1rem;
-  font-family: system-ui, sans-serif;
-  font-size: 1rem;
-  line-height: 1.45;
-  color: #1c1917;
-  background: #f3f0ea;
-}
-
-h1 {
-  margin: 0 0 1.25rem;
-  font-size: 1.5rem;
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  line-height: 1.2;
+  color: var(--cv-ink);
+  background: var(--cv-paper);
 }
 
 #root {
@@ -27,22 +65,265 @@ h1 {
   max-width: 100%;
 }
 
-.editor-shell {
+.cv-icon {
+  display: block;
+  flex: 0 0 auto;
+}
+
+/* ---------- Top bar ---------- */
+
+.cv-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 3.16rem;
+  padding: 0 1.3rem;
+  background: var(--cv-paper);
+  border-bottom: 1px solid var(--cv-line);
+}
+
+.cv-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.cv-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 1.56rem;
+  height: 1.56rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1;
+  color: #fff;
+  background: var(--cv-ink);
+  border-radius: 0.45rem;
+}
+
+.cv-wordmark {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--cv-ink);
+  white-space: nowrap;
+}
+
+.cv-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 0 0 auto;
+}
+
+.cv-saved {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-right: 0.4rem;
+  font-size: 0.78rem;
+  color: var(--cv-faint);
+}
+
+.cv-saved .cv-icon {
+  color: var(--cv-ok);
+}
+
+.cv-reset,
+.cv-export {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 1.75rem;
+  margin: 0;
+  font: inherit;
+  font-size: 0.78rem;
+  line-height: 1;
+  border: 0;
+  border-radius: 0.5rem;
+}
+
+.cv-reset {
+  padding: 0 0.7rem;
+  font-weight: 400;
+  color: var(--cv-text-soft);
+  background: transparent;
+}
+
+.cv-export {
+  padding: 0 0.95rem;
+  font-weight: 500;
+  color: #fff;
+  background: var(--cv-ink);
+}
+
+/* Placeholders: they do nothing yet, so they keep the full look. */
+.cv-reset:disabled,
+.cv-export:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+@media (max-width: 30rem) {
+  .cv-bar {
+    padding: 0 1rem;
+  }
+
+  .cv-saved {
+    display: none;
+  }
+}
+
+/* ---------- Page: two equal halves ---------- */
+
+.cv-page {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 1.5rem;
   align-items: start;
   min-width: 0;
   max-width: 100%;
-  overflow-wrap: break-word;
 }
 
+.cv-left-panel {
+  min-width: 0;
+  align-self: stretch;
+  padding: 1.75rem 1rem 2.5rem;
+  background: var(--cv-paper);
+}
+
+.cv-editor-column {
+  container-type: inline-size;
+  width: 100%;
+  max-width: 27.6rem;
+  min-width: 0;
+  margin: 0 auto;
+}
+
+.cv-right-panel {
+  position: relative;
+  min-width: 0;
+  padding: 1.6rem 2.8% 2rem;
+  background: var(--cv-panel);
+  container-type: inline-size;
+
+  /* Widest the frame may be; only limited while the panel is sticky. */
+  --cv-frame-max: 100cqi;
+}
+
+@media (min-width: 56.25rem) {
+  .cv-page {
+    background: linear-gradient(
+      to right,
+      var(--cv-paper) 50%,
+      var(--cv-panel) 50%
+    );
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .cv-left-panel {
+    border-right: 1px solid var(--cv-line);
+  }
+
+  /* Stays in view while the form scrolls. */
+  .cv-right-panel {
+    position: sticky;
+    top: 0;
+    max-height: 100vh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+
+    /*
+      Keep the whole A4 sheet in view: the frame is 1.382 times as tall as it
+      is wide, and the panel adds 3.6rem of vertical padding. It never gets
+      narrower than 20rem; below that the panel scrolls.
+    */
+    --cv-frame-max: max(20rem, calc((100vh - 3.6rem) / 1.382));
+  }
+}
+
+/* ---------- Preview: pill, two frame bands, sheet ---------- */
+
+.cv-live-preview {
+  position: absolute;
+  top: 0.875rem;
+  right: max(2.8%, calc((100% - var(--cv-frame-max)) / 2));
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 1.3rem;
+  padding: 0 0.5rem;
+  font-size: 0.67rem;
+  line-height: 1;
+  color: var(--cv-muted);
+  background: rgb(255 255 255 / 0.55);
+  border-radius: 0.5rem;
+  box-shadow: 0 1px 1.5px rgb(28 25 23 / 0.07);
+  pointer-events: none;
+  user-select: none;
+}
+
+/*
+  Band sizes are fractions of the frame width (--cv-fw), so they follow it.
+  The bands sit lower than they sit high, as in the reference.
+*/
+.cv-frame-outer {
+  --cv-fw: min(100cqi, var(--cv-frame-max));
+
+  width: var(--cv-fw);
+  margin-inline: auto;
+  padding: calc(var(--cv-fw) * 0.016) calc(var(--cv-fw) * 0.031)
+    calc(var(--cv-fw) * 0.048);
+  background: var(--cv-frame-outer);
+}
+
+.cv-frame-inner {
+  padding: 0 calc(var(--cv-fw) * 0.011) calc(var(--cv-fw) * 0.022);
+  background: var(--cv-frame-inner);
+}
+
+.cv-preview-sheet {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 210 / 297;
+  overflow: hidden;
+  background: var(--cv-paper);
+  border-radius: 3px;
+}
+
+/*
+  The browser PDF view paints a dark gutter (8px) around the page. The
+  viewer is made 8px larger on each side and the sheet clips that gutter,
+  so the page itself fills the sheet at any width.
+*/
+.cv-viewer {
+  position: absolute;
+  top: -8px;
+  left: -8px;
+  display: block;
+  width: calc(100% + 16px);
+  height: calc(100% + 16px);
+  max-width: none;
+  border: 0;
+  background: var(--cv-paper);
+}
+
+.cv-preview-sheet:focus-within {
+  outline: 2px solid var(--cv-ink);
+  outline-offset: 3px;
+}
+
+/* ---------- Editor cards ---------- */
+
 .editor-form,
-.editor-preview,
 .editor-section,
-.repeat-row,
-.row-actions,
-.date-fields {
+.row-actions {
   min-width: 0;
   max-width: 100%;
 }
@@ -50,174 +331,504 @@ h1 {
 .editor-form {
   display: flex;
   flex-direction: column;
-  gap: 1.75rem;
-  accent-color: #1e3a8a;
-}
-
-.editor-preview {
-  position: static;
-  align-self: start;
-  container-type: inline-size;
-}
-
-@media (min-width: 960px) {
-  .editor-shell {
-    grid-template-columns: minmax(22rem, 42rem) minmax(24rem, 1fr);
-  }
-
-  .editor-preview {
-    position: sticky;
-    top: 1rem;
-  }
+  gap: 0.65rem;
+  accent-color: var(--cv-ink);
 }
 
 .editor-section {
   display: flex;
   flex-direction: column;
-  gap: 0.85rem;
   margin: 0;
   padding: 0;
   border: 0;
 }
 
-.editor-section :is(h2, h3, h4, legend) {
+.editor-card {
+  padding: 0 var(--cv-pad);
+  background: var(--cv-paper);
+  border: 1px solid var(--cv-line);
+  border-radius: var(--cv-radius-card);
+}
+
+.editor-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.975rem 0;
+}
+
+.editor-card-title {
   margin: 0;
   padding: 0;
-  font-size: 1.02rem;
-  font-weight: 600;
-  letter-spacing: -0.015em;
-  line-height: 1.3;
+  font-size: 0.89rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  color: var(--cv-ink);
+}
+
+.editor-card-body {
+  gap: var(--cv-gap);
+  padding: 0 0 var(--cv-pad);
+}
+
+/* Open: the header sits 13.6px above the body, like every other gap. */
+.editor-card-header:has(+ .editor-card-body) {
+  padding-bottom: var(--cv-gap);
+}
+
+/* Closed: the header is the whole card and keeps its own breathing room. */
+.editor-card-header:last-child {
+  padding-bottom: 0.975rem;
 }
 
 .editor-form label {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 0.35rem;
+  gap: 0.36rem;
   min-width: 0;
-  font-size: 0.875rem;
-  font-weight: 600;
+  font-size: 0.67rem;
+  font-weight: 500;
+  line-height: 0.825rem;
+  color: var(--cv-muted);
 }
 
-.editor-form :is(
-  input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="image"]),
-  textarea,
-  select
-) {
+.editor-field-caption {
+  font-size: 0.67rem;
+  font-weight: 500;
+  line-height: 0.825rem;
+  color: var(--cv-muted);
+}
+
+/* ---------- Field groups: a real grid ---------- */
+
+.editor-field-group {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  column-gap: 0.9rem; /* 14.4px, measured between side-by-side fields */
+  row-gap: var(--cv-gap);
+  align-items: end;
+  min-width: 0;
+}
+
+.editor-field-group--halves > * {
+  grid-column: span 2;
+}
+
+.editor-field-group--role-company > * {
+  grid-column: span 2;
+}
+
+.editor-field-group--location-start > [data-field="location"] {
+  grid-column: span 2;
+}
+
+.editor-field-group--location-start > [data-field="start-month"],
+.editor-field-group--location-start > [data-field="start-year"] {
+  grid-column: span 1;
+}
+
+.editor-field-group--end-present > [data-field="end-month"] {
+  grid-column: 1;
+}
+
+.editor-field-group--end-present > [data-field="end-year"] {
+  grid-column: 2;
+}
+
+.editor-field-group--end-present > [data-field="present"] {
+  grid-column: 3 / span 2;
+}
+
+/* Below roughly 24rem of column width the 4-column rhythm gets too tight. */
+@container (max-width: 24rem) {
+  .editor-field-group--role-company > * {
+    grid-column: 1 / -1;
+  }
+
+  .editor-field-group--location-start > [data-field="location"] {
+    grid-column: 1 / -1;
+  }
+
+  .editor-field-group--location-start > [data-field="start-month"],
+  .editor-field-group--location-start > [data-field="start-year"],
+  .editor-field-group--end-present > [data-field="end-month"],
+  .editor-field-group--end-present > [data-field="end-year"] {
+    grid-column: span 2;
+  }
+
+  .editor-field-group--end-present > [data-field="present"] {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}
+
+@container (max-width: 19rem) {
+  .editor-field-group--halves > * {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---------- Inputs, textarea, selects ---------- */
+
+.editor-form
+  :where(input:not([type="checkbox"]):not([type="radio"]), textarea, select) {
+  display: block;
   width: 100%;
   max-width: 100%;
   min-width: 0;
+  height: var(--cv-field-height);
   margin: 0;
-  padding: 0.5rem 0.65rem;
+  padding: 0 0.67rem;
   font: inherit;
-  font-size: 1rem;
-  font-weight: 400;
-  line-height: 1.4;
-  color: #1c1917;
-  background: #fff;
-  border: 1px solid #d4cec3;
-  border-radius: 0.4rem;
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--cv-ink);
+  background-color: var(--cv-fill);
+  border: 1px solid var(--cv-line);
+  border-radius: var(--cv-radius-field);
+  text-overflow: ellipsis;
 }
 
 .editor-form textarea {
-  display: block;
-  min-height: 8rem;
+  height: 5.66rem;
+  margin: 0 0 0.35rem;
+  padding: 0.6rem 0.67rem;
+  line-height: 1.5;
+  text-overflow: clip;
   resize: vertical;
 }
 
 .editor-form select {
-  min-height: 2.5rem;
+  appearance: none;
+  padding-right: 2rem;
+  background-image: var(--cv-chevron-dark);
+  background-repeat: no-repeat;
+  background-position: right 0.55rem center;
+  background-size: 0.875rem;
+  cursor: pointer;
 }
 
-.repeat-row {
+/* Fields inside entry cards use the muted tone. */
+.editor-entry :where(input:not([type="checkbox"]), select) {
+  color: var(--cv-muted);
+}
+
+.editor-form .editor-bullet input {
+  height: 2.1rem;
+  color: var(--cv-ink);
+}
+
+.editor-form ::placeholder {
+  color: var(--cv-faint);
+  opacity: 1;
+}
+
+/* Disabled fields stay close to normal and are a little dimmer. */
+.editor-form
+  :where(input:not([type="checkbox"]), textarea, select):disabled {
+  color: var(--cv-faint);
+  background-color: #f6f5f3;
+  border-color: #ebe9e7;
+  cursor: not-allowed;
+}
+
+.editor-form select:disabled {
+  background-image: var(--cv-chevron-faint);
+}
+
+/* ---------- Nested entry cards ---------- */
+
+.editor-entry {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cv-gap);
+  min-width: 0;
+  padding: 0.9rem;
+  background: var(--cv-paper);
+  border: 1px solid var(--cv-line);
+  border-radius: var(--cv-radius-entry);
+}
+
+.editor-entry--compact {
+  gap: 0.15rem;
+}
+
+.editor-compact-row {
   display: flex;
   flex-wrap: wrap;
-  align-items: end;
-  gap: 0.75rem;
-  padding: 0.75rem;
-  background: #fff;
-  border: 1px solid #e4dfd6;
-  border-radius: 0.6rem;
+  align-items: flex-end;
+  gap: 0.5rem;
+  min-width: 0;
 }
 
-.repeat-row > :not(.row-actions) {
-  flex: 1 1 14rem;
-  min-width: min(100%, 14rem);
+.editor-compact-row > input {
+  flex: 1 1 9rem;
+}
+
+/* ---------- Bullets ---------- */
+
+.editor-bullets {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.45rem;
+  /* The reference sets Technologies tight under Add bullet. */
+  margin-bottom: -0.5rem;
+}
+
+.editor-bullets > .editor-field-caption {
+  margin-bottom: 0.05rem;
+}
+
+.editor-bullet {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.editor-bullet > input {
+  flex: 1 1 auto;
+}
+
+/* ---------- Present checkbox ---------- */
+
+.editor-form label.editor-present {
+  flex-direction: row;
+  align-items: center;
+  align-self: end;
+  gap: 0.45rem;
+  height: var(--cv-field-height);
+  font-size: 0.7rem;
+  font-weight: 400;
+  color: var(--cv-text-soft);
+  cursor: pointer;
+}
+
+.editor-form input[type="checkbox"] {
+  appearance: none;
+  flex: 0 0 auto;
+  width: 0.86rem;
+  height: 0.86rem;
+  margin: 0;
+  background-color: var(--cv-paper);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 100%;
+  border: 1px solid var(--cv-ink);
+  border-radius: 0.27rem;
+  cursor: pointer;
+}
+
+.editor-form input[type="checkbox"]:checked {
+  background-color: var(--cv-ink);
+  background-image: var(--cv-tick);
+}
+
+/* ---------- Buttons ---------- */
+
+.editor-form button {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  width: auto;
   max-width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  font-size: 0.6875rem;
+  font-weight: 400;
+  line-height: 1.2;
+  color: var(--cv-muted);
+  background: var(--cv-paper);
+  border: 1px solid var(--cv-line);
+  border-radius: var(--cv-radius-field);
+  cursor: pointer;
 }
 
+.editor-form button svg {
+  display: block;
+  flex: 0 0 auto;
+  width: 1rem;
+  height: 1rem;
+}
+
+.editor-form button:hover:not(:disabled) {
+  background: #faf9f8;
+  border-color: #d6d3d1;
+}
+
+.editor-form button:active:not(:disabled) {
+  background: #f5f4f2;
+}
+
+/* The row at the bottom of an entry card, and the row beside an input. */
 .row-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.375rem;
-  flex: 1 1 auto;
+  justify-content: flex-end;
+  gap: 0.5rem;
 }
 
-.row-actions > * {
-  flex: 0 1 auto;
-  max-width: 100%;
-  min-width: min(100%, max-content);
+.editor-form .editor-move,
+.editor-form .editor-remove:not(.editor-bullet-remove) {
+  height: 1.65rem;
+  padding: 0 0.525rem;
 }
 
-.date-fields {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr));
-  gap: 0.5rem 0.75rem;
-  align-items: end;
-  flex: 1 1 16rem;
+.editor-form .editor-move-up {
+  padding: 0 0.72rem;
 }
 
-.editor-form :is(button, input[type="button"], input[type="submit"], input[type="reset"]) {
-  appearance: none;
-  width: auto;
-  max-width: 100%;
-  min-height: 2.25rem;
-  margin: 0;
-  padding: 0.45rem 0.75rem;
-  font: inherit;
-  font-size: 0.875rem;
-  font-weight: 600;
-  line-height: 1.2;
-  color: #1c1917;
-  background: #fff;
-  border: 1px solid #c9c2b4;
-  border-radius: 0.4rem;
-  cursor: pointer;
+.editor-form .editor-remove:not(.editor-bullet-remove) {
+  color: var(--cv-danger);
 }
 
-.editor-form :is(button, input[type="button"], input[type="submit"], input[type="reset"]):hover:not(:disabled) {
-  background: #f6f3ee;
-  border-color: #b3ab9e;
+.editor-form .editor-remove:not(.editor-bullet-remove):hover:not(:disabled) {
+  color: var(--cv-danger);
+  background: #fff8f9;
+  border-color: #e7c4cc;
 }
 
-.editor-form :is(button, input[type="button"], input[type="submit"], input[type="reset"]):active:not(:disabled) {
-  background: #ebe6de;
-}
-
-.editor-form :is(button, input, textarea, select):disabled {
-  color: #6f6a64;
-  background: #f0ece6;
-  border-color: #e0dbd3;
-  opacity: 0.72;
+/* A disabled Up is faint on white, not a gray block. */
+.editor-form .editor-move:disabled {
+  color: var(--cv-faint-ink);
+  background: var(--cv-paper);
+  border-color: #efedeb;
   cursor: not-allowed;
 }
 
-.editor-form :is(input, textarea, select, button):focus-visible {
-  outline: 2px solid #1e3a8a;
+.row-actions--compact {
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  align-items: center;
+  margin-left: auto;
+}
+
+/* Beside an input, Down and Remove stack their icon over their text. */
+.editor-form .row-actions--compact :is(.editor-move-down, .editor-remove) {
+  flex-direction: column;
+  gap: 0.15rem;
+  height: 2.525rem;
+  padding: 0 0.975rem;
+}
+
+/* Collapse chevron: light gray, no hover disc. */
+.editor-form .editor-collapse {
+  flex: 0 0 auto;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: -0.125rem -0.25rem -0.125rem 0;
+  color: var(--cv-faint);
+  background: transparent;
+  border: 0;
+  border-radius: 0.4rem;
+}
+
+.editor-form .editor-collapse svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.editor-form .editor-collapse:hover:not(:disabled) {
+  color: var(--cv-muted);
+  background: transparent;
+}
+
+.editor-form .editor-collapse:active:not(:disabled) {
+  background: transparent;
+}
+
+/* Bullet remove: a small gray x, no border. */
+.editor-form .editor-bullet-remove {
+  width: 1.5rem;
+  height: 1.5rem;
+  color: var(--cv-faint);
+  background: transparent;
+  border: 0;
+  border-radius: 0.4rem;
+}
+
+.editor-form .editor-bullet-remove:hover:not(:disabled) {
+  color: var(--cv-ink);
+  background: transparent;
+}
+
+.editor-form .editor-bullet-remove:active:not(:disabled) {
+  background: transparent;
+}
+
+.editor-form .editor-bullet-remove svg {
+  width: 1.375rem;
+  height: 1.375rem;
+}
+
+/* The Add action sits a little closer to the card above it. */
+.editor-entry + .editor-add {
+  margin-top: -0.22rem;
+}
+
+/* Add: full width dashed, and the small outlined one for bullets. */
+.editor-form .editor-add {
+  width: 100%;
+  height: var(--cv-field-height);
+  gap: 0.4rem;
+  font-size: 0.8125rem;
+  color: var(--cv-text-soft);
+  background: transparent;
+  border: 1px dashed var(--cv-line-dashed);
+  border-radius: 0.625rem;
+}
+
+.editor-form .editor-add:hover:not(:disabled) {
+  color: var(--cv-ink);
+  background: #fafaf9;
+  border-color: #bdb8b2;
+}
+
+.editor-form .editor-add-inline {
+  height: 1.65rem;
+  gap: 0.3rem;
+  padding: 0 0.6rem 0 0.55rem;
+  font-size: 0.72rem;
+  color: var(--cv-ink);
+}
+
+.editor-form .editor-add [aria-hidden="true"],
+.editor-form .editor-add-inline [aria-hidden="true"] {
+  font-size: 1.3em;
+  font-weight: 500;
+  line-height: 1;
+}
+
+/* ---------- Focus ---------- */
+
+.editor-form :is(input, textarea, select, button):focus-visible,
+.cv-reset:focus-visible,
+.cv-export:focus-visible {
+  outline: 2px solid var(--cv-ink);
   outline-offset: 2px;
 }
 
-.cv-viewer {
-  display: block;
-  width: 100%;
-  max-width: 100%;
-  height: auto;
-  aspect-ratio: 210 / 297;
-  border: none;
-  background: #fff;
+.editor-form
+  :where(input:not([type="checkbox"]), textarea, select):focus-visible {
+  border-color: var(--cv-ink);
 }
 
-.editor-preview .cv-viewer {
-  height: calc(100cqi * 297 / 210);
+@media (prefers-reduced-motion: no-preference) {
+  .editor-form button,
+  .editor-form :where(input, textarea, select) {
+    transition:
+      background-color 120ms ease,
+      border-color 120ms ease,
+      color 120ms ease;
+  }
 }
