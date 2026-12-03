@@ -73,10 +73,15 @@ body {
 /* ---------- Top bar ---------- */
 
 .cv-bar {
+  position: relative;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  align-content: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0.45rem 1rem;
+  min-width: 0;
+  max-width: 100%;
   min-height: 3.16rem;
   padding: 0 1.3rem;
   background: var(--cv-paper);
@@ -115,26 +120,44 @@ body {
 }
 
 .cv-bar-actions {
+  position: relative;
   display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 0.5rem;
-  flex: 0 0 auto;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .cv-saved {
   display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
   gap: 0.25rem;
   margin-right: 0.4rem;
   font-size: 0.78rem;
   color: var(--cv-faint);
+  white-space: nowrap;
 }
 
 .cv-saved .cv-icon {
   color: var(--cv-ok);
 }
 
+/* Faint text only. The check, and its green, belong to the saved state. */
+.cv-saved[data-state="unsaved"] {
+  color: var(--cv-faint);
+}
+
+.cv-saved[data-state="unsaved"] .cv-icon {
+  display: none;
+  color: var(--cv-faint);
+}
+
 .cv-reset,
+.cv-json,
 .cv-export {
   appearance: none;
   display: inline-flex;
@@ -142,18 +165,28 @@ body {
   justify-content: center;
   height: 1.75rem;
   margin: 0;
+  padding: 0 0.7rem;
   font: inherit;
   font-size: 0.78rem;
+  font-weight: 400;
   line-height: 1;
+  color: var(--cv-text-soft);
+  white-space: nowrap;
+  cursor: pointer;
+  background: transparent;
   border: 0;
   border-radius: 0.5rem;
 }
 
-.cv-reset {
-  padding: 0 0.7rem;
-  font-weight: 400;
-  color: var(--cv-text-soft);
-  background: transparent;
+.cv-reset:hover:not(:disabled),
+.cv-json:hover:not(:disabled) {
+  color: var(--cv-ink);
+  background: #faf9f8;
+}
+
+.cv-reset:active:not(:disabled),
+.cv-json:active:not(:disabled) {
+  background: #f5f4f2;
 }
 
 .cv-export {
@@ -164,28 +197,169 @@ body {
   cursor: pointer;
 }
 
-/* Reset is still inert. Export's disabled state means a build is in progress. */
-.cv-reset:disabled,
+/* A disabled Export means a PDF build is in progress. */
 .cv-export:disabled {
   opacity: 1;
-}
-
-.cv-reset:disabled {
-  cursor: default;
-}
-
-.cv-export:disabled {
   cursor: progress;
+}
+
+.cv-file-input {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  pointer-events: none;
+  border: 0;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+}
+
+.cv-file-error {
+  flex: 1 0 100%;
+  align-self: stretch;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: 0 0 0.55rem;
+  font-size: 0.78rem;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--cv-danger);
+  overflow-wrap: anywhere;
+}
+
+.cv-file-error:empty,
+.cv-file-error[hidden] {
+  display: none;
 }
 
 @media (max-width: 30rem) {
   .cv-bar {
-    padding: 0 1rem;
+    padding: 0.5rem 1rem;
   }
 
-  .cv-saved {
-    display: none;
+  .cv-bar,
+  .cv-bar-actions {
+    flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
   }
+
+  .cv-bar-actions {
+    flex: 1 0 100%;
+  }
+}
+
+/* ---------- Dialog ---------- */
+
+.cv-dialog {
+  width: min(22rem, calc(100% - 2rem));
+  max-width: calc(100% - 2rem);
+  max-height: calc(100% - 2rem);
+  height: fit-content;
+  margin: auto;
+  padding: var(--cv-pad);
+  overflow: auto;
+  overflow-wrap: anywhere;
+  color: var(--cv-ink);
+  font-family: var(--cv-font);
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.45;
+  background: var(--cv-paper);
+  border: 1px solid var(--cv-line);
+  border-radius: var(--cv-radius-card);
+}
+
+.cv-dialog:not([open]) {
+  display: none;
+}
+
+.cv-dialog[open] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  column-gap: 0.5rem;
+  row-gap: 0.85rem;
+}
+
+.cv-dialog::backdrop {
+  background: color-mix(in srgb, var(--cv-ink) 45%, transparent);
+  cursor: default;
+}
+
+.cv-dialog > :not(button) {
+  flex: 1 0 100%;
+  min-width: 0;
+}
+
+.cv-dialog-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--cv-ink);
+}
+
+.cv-dialog > :not(.cv-dialog-title):not(button) {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--cv-text-soft);
+}
+
+.cv-dialog-cancel,
+.cv-dialog-confirm {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 1.75rem;
+  margin: 0;
+  padding: 0 0.85rem;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 400;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  border-radius: 0.5rem;
+}
+
+.cv-dialog-cancel {
+  color: var(--cv-text-soft);
+  background: transparent;
+  border: 0;
+}
+
+.cv-dialog-cancel:hover:not(:disabled) {
+  color: var(--cv-ink);
+  background: #faf9f8;
+}
+
+.cv-dialog-cancel:active:not(:disabled) {
+  background: #f5f4f2;
+}
+
+.cv-dialog-confirm {
+  color: var(--cv-danger);
+  background: #fff8f9;
+  border: 1px solid #e7c4cc;
+}
+
+.cv-dialog-confirm:hover:not(:disabled),
+.cv-dialog-confirm:active:not(:disabled) {
+  color: var(--cv-danger);
+  background: #fff8f9;
+  border-color: var(--cv-danger);
 }
 
 /* ---------- Page: two equal halves ---------- */
@@ -821,7 +995,11 @@ body {
 
 .editor-form :is(input, textarea, select, button):focus-visible,
 .cv-reset:focus-visible,
-.cv-export:focus-visible {
+.cv-json:focus-visible,
+.cv-export:focus-visible,
+.cv-dialog:focus-visible,
+.cv-dialog-cancel:focus-visible,
+.cv-dialog-confirm:focus-visible {
   outline: 2px solid var(--cv-ink);
   outline-offset: 2px;
 }
@@ -833,7 +1011,11 @@ body {
 
 @media (prefers-reduced-motion: no-preference) {
   .editor-form button,
-  .editor-form :where(input, textarea, select) {
+  .editor-form :where(input, textarea, select),
+  .cv-reset,
+  .cv-json,
+  .cv-dialog-cancel,
+  .cv-dialog-confirm {
     transition:
       background-color 120ms ease,
       border-color 120ms ease,

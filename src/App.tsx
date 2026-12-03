@@ -1,12 +1,25 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import type { ChangeEvent, SyntheticEvent } from 'react'
 import { PDFViewer, pdf } from '@react-pdf/renderer'
 import { CvPdf } from './cv/CvPdf.tsx'
-import { blankCvDocument } from './cv/document.ts'
+import { blankCvDocument, type CvDocument } from './cv/document.ts'
 import { pdfFileName } from './cv/pdfFilename.ts'
+import {
+  clearCv,
+  loadCv,
+  parseCv,
+  saveCv,
+  serializeCv,
+  type LoadedCv,
+} from './cv/persistence.ts'
 import { CvEditor } from './editor/CvEditor.tsx'
 
 // The object URL has to outlive click(), or the browser can drop the save.
 const PDF_URL_REVOKE_DELAY_MS = 1000
+const MAX_IMPORT_BYTES = 1_000_000
+const RESET_CONFIRM = 'confirm'
+const FILE_READ_FAILURE = 'This file could not be read.'
+const CLEAR_FAILURE = 'This CV could not be cleared from the browser.'
 
 function savePdfFile(blob: Blob, fileName: string) {
   const url = URL.createObjectURL(blob)
@@ -19,6 +32,45 @@ function savePdfFile(blob: Blob, fileName: string) {
   window.setTimeout(() => {
     URL.revokeObjectURL(url)
   }, PDF_URL_REVOKE_DELAY_MS)
+}
+
+function jsonFileName(name: string): string {
+  return pdfFileName(name).replace(/\.pdf$/, '.json')
+}
+
+// A throw from reading localStorage itself is an unreadable record.
+// The stored value is left in place: this read never writes.
+function readStoredCv(): LoadedCv {
+  try {
+    return loadCv(localStorage)
+  } catch (error: unknown) {
+    console.error('Load CV failed', { error })
+    return { document: blankCvDocument, matched: false }
+  }
+}
+
+function persistCv(cv: CvDocument): boolean {
+  try {
+    return saveCv(localStorage, cv)
+  } catch (error: unknown) {
+    console.error('Save CV failed', { error })
+    return false
+  }
+}
+
+function removeStoredCv(): boolean {
+  try {
+    return clearCv(localStorage)
+  } catch (error: unknown) {
+    console.error('Clear CV failed', { error })
+    return false
+  }
+}
+
+// React focuses autoFocus on mount, while this dialog is still closed.
+// showModal reads the autofocus attribute.
+function armCancelAutofocus(node: HTMLButtonElement | null) {
+  node?.setAttribute('autofocus', '')
 }
 
 // Inline icons: decorative, inherit color from the stylesheet.
@@ -63,10 +115,19 @@ function MagnifierIcon() {
 }
 
 export default function App() {
-  const [document, setDocument] = useState(blankCvDocument)
-  const [previewDocument, setPreviewDocument] = useState(blankCvDocument)
+  // One read, shared by the editor and the preview, so a stored CV does not
+  // flash blank and the preview delay does not rebuild an unchanged document.
+  const [stored] = useState(readStoredCv)
+  const [document, setDocument] = useState(stored.document)
+  const [previewDocument, setPreviewDocument] = useState(stored.document)
+  const [saved, setSaved] = useState(stored.matched)
+  const [failure, setFailure] = useState<string | null>(null)
+  const [editorKey, setEditorKey] = useState(0)
   const [exportBusy, setExportBusy] = useState(false)
   const exportInFlight = useRef(false)
+  const resetDialogRef = useRef<HTMLDialogElement>(null)
+  const importInputRef = useRef<HTMLInputElement>(null)
+  const resetFormId = useId()
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -83,6 +144,83 @@ export default function App() {
     () => <CvPdf document={structuredClone(previewDocument)} />,
     [previewDocument],
   )
+
+  function onDocument(update: (current: CvDocument) => CvDocument) {
+    const next = update(document)
+    const wrote = persistCv(next)
+    setSaved(wrote)
+    if (wrote) setFailure(null)
+    setDocument(next)
+  }
+
+  function openResetDialog() {
+    const dialog = resetDialogRef.current
+    if (dialog === null || dialog.open) return
+    dialog.returnValue = ''
+    dialog.showModal()
+  }
+
+  function onResetDialogClose(event: SyntheticEvent<HTMLDialogElement>) {
+    if (event.currentTarget.returnValue !== RESET_CONFIRM) return
+    if (!removeStoredCv()) {
+      setFailure(CLEAR_FAILURE)
+      return
+    }
+    setDocument(blankCvDocument)
+    setSaved(true)
+    setFailure(null)
+    setEditorKey((key) => key + 1)
+  }
+
+  function exportJson() {
+    try {
+      const blob = new Blob([serializeCv(document)], {
+        type: 'application/json',
+      })
+      savePdfFile(blob, jsonFileName(document.header.name))
+    } catch (error: unknown) {
+      console.error('Export JSON failed', { error })
+      return
+    }
+    setFailure(null)
+  }
+
+  function openImport() {
+    importInputRef.current?.click()
+  }
+
+  function onImportChange(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget
+    const file = input.files?.[0]
+    input.value = ''
+    if (file === undefined) return
+    void importCvFile(file)
+  }
+
+  async function importCvFile(file: File) {
+    if (file.size > MAX_IMPORT_BYTES) {
+      setFailure(FILE_READ_FAILURE)
+      return
+    }
+    let text: string
+    try {
+      text = await file.text()
+    } catch (error: unknown) {
+      console.error('Import CV failed', { error })
+      setFailure(FILE_READ_FAILURE)
+      return
+    }
+    const loaded = parseCv(text)
+    if (!loaded.matched) {
+      setFailure(FILE_READ_FAILURE)
+      return
+    }
+    const wrote = persistCv(loaded.document)
+    setSaved(wrote)
+    setFailure(null)
+    setDocument(loaded.document)
+    setEditorKey((key) => key + 1)
+  }
 
   async function exportPdf() {
     if (exportInFlight.current) {
@@ -111,15 +249,31 @@ export default function App() {
           </span>
           <h1 className="cv-wordmark">CV Builder</h1>
         </div>
-        {/* Saved and Reset are not built yet. */}
         <div className="cv-bar-actions">
-          <span className="cv-saved" aria-hidden="true">
-            <CheckIcon />
-            Saved
+          <span
+            className="cv-saved"
+            data-state={saved ? 'saved' : 'unsaved'}
+          >
+            {saved ? <CheckIcon /> : null}
+            {saved ? 'Saved' : 'Not saved'}
           </span>
-          <button type="button" className="cv-reset" disabled>
+          <button type="button" className="cv-reset" onClick={openResetDialog}>
             Reset
           </button>
+          <button type="button" className="cv-json" onClick={exportJson}>
+            Export JSON
+          </button>
+          <button type="button" className="cv-json" onClick={openImport}>
+            Import
+          </button>
+          <input
+            ref={importInputRef}
+            className="cv-file-input"
+            type="file"
+            accept="application/json,.json"
+            tabIndex={-1}
+            onChange={onImportChange}
+          />
           <button
             type="button"
             className="cv-export"
@@ -131,12 +285,52 @@ export default function App() {
           >
             Export PDF
           </button>
+          {failure !== null ? (
+            <p className="cv-file-error" role="alert">
+              {failure}
+            </p>
+          ) : null}
         </div>
       </header>
       <main className="cv-page editor-shell">
         <div className="cv-left-panel">
           <div className="cv-editor-column">
-            <CvEditor document={document} onDocument={setDocument} />
+            <CvEditor
+              key={editorKey}
+              document={document}
+              onDocument={onDocument}
+            />
+            <dialog
+              ref={resetDialogRef}
+              className="cv-dialog"
+              closedby="closerequest"
+              onClose={onResetDialogClose}
+            >
+              <h2 className="cv-dialog-title">Reset this CV?</h2>
+              <p>
+                This clears the CV on the page and the copy saved in this
+                browser.
+              </p>
+              <form method="dialog" id={resetFormId} hidden />
+              <button
+                type="submit"
+                form={resetFormId}
+                className="cv-dialog-cancel"
+                autoFocus
+                ref={armCancelAutofocus}
+                value="cancel"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                form={resetFormId}
+                className="cv-dialog-confirm"
+                value={RESET_CONFIRM}
+              >
+                Reset
+              </button>
+            </dialog>
           </div>
         </div>
         <section className="cv-right-panel editor-preview" aria-label="Preview">

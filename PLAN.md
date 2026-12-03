@@ -6,7 +6,7 @@ This file is the build plan for the first version of the CV builder. The decisio
 
 ## Current state
 
-Step 1 is done. The app is Vite, React, and TypeScript. `src/cv/document.ts` exports the CV types and `blankCvDocument` (empty strings and empty arrays). The page heading is "CV Builder". `README.md` and `LICENSE` are unchanged. The scaffold is committed on main as commit f973d7c ("initial commit"), and that commit is on origin/main. PLAN.md and examples/ are not committed yet. The editor is on the page and starts from `blankCvDocument`, the preview is `CvPdf` of the visitor's document, that same PDF can be downloaded, `sampleCvDocument` stays fixture data, and localStorage is not built.
+Step 1 is done. The app is Vite, React, and TypeScript. `src/cv/document.ts` exports the CV types and `blankCvDocument` (empty strings and empty arrays). The page heading is "CV Builder". `README.md` and `LICENSE` are unchanged. The scaffold is committed on main as commit f973d7c ("initial commit"), and that commit is on origin/main. PLAN.md and examples/ are not committed yet. The editor is on the page, the preview is `CvPdf` of the visitor's document, that same PDF can be downloaded, `sampleCvDocument` stays fixture data, a first visit with nothing stored still opens `blankCvDocument`, a later visit restores the stored CV, each change is saved in the browser, reload restores it, reset happens only after confirmation, and JSON export and import move a CV between browsers.
 
 `ExperienceRole.end` is a string. An empty end means no end date. Checking Present stores the word Present in that string.
 
@@ -55,7 +55,7 @@ A button that saves that same PDF.
 
 ### 5. Persistence
 
-Status: Not started
+Status: Done
 
 localStorage on each change, restore on load, versioned stored shape, reset with confirm, JSON export and import.
 
