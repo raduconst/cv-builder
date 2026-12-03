@@ -1,8 +1,25 @@
-import { useEffect, useMemo, useState } from 'react'
-import { PDFViewer } from '@react-pdf/renderer'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { PDFViewer, pdf } from '@react-pdf/renderer'
 import { CvPdf } from './cv/CvPdf.tsx'
 import { blankCvDocument } from './cv/document.ts'
+import { pdfFileName } from './cv/pdfFilename.ts'
 import { CvEditor } from './editor/CvEditor.tsx'
+
+// The object URL has to outlive click(), or the browser can drop the save.
+const PDF_URL_REVOKE_DELAY_MS = 1000
+
+function savePdfFile(blob: Blob, fileName: string) {
+  const url = URL.createObjectURL(blob)
+  const anchor = document.createElement('a')
+  anchor.href = url
+  anchor.download = fileName
+  document.body.append(anchor)
+  anchor.click()
+  anchor.remove()
+  window.setTimeout(() => {
+    URL.revokeObjectURL(url)
+  }, PDF_URL_REVOKE_DELAY_MS)
+}
 
 // Inline icons: decorative, inherit color from the stylesheet.
 function CheckIcon() {
@@ -48,6 +65,8 @@ function MagnifierIcon() {
 export default function App() {
   const [document, setDocument] = useState(blankCvDocument)
   const [previewDocument, setPreviewDocument] = useState(blankCvDocument)
+  const [exportBusy, setExportBusy] = useState(false)
+  const exportInFlight = useRef(false)
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -65,6 +84,24 @@ export default function App() {
     [previewDocument],
   )
 
+  async function exportPdf() {
+    if (exportInFlight.current) {
+      return
+    }
+    exportInFlight.current = true
+    setExportBusy(true)
+    try {
+      const clone = structuredClone(document)
+      const blob = await pdf(<CvPdf document={clone} />).toBlob()
+      savePdfFile(blob, pdfFileName(clone.header.name))
+    } catch (error: unknown) {
+      console.error('Export PDF failed', { error })
+    } finally {
+      exportInFlight.current = false
+      setExportBusy(false)
+    }
+  }
+
   return (
     <>
       <header className="cv-bar">
@@ -74,7 +111,7 @@ export default function App() {
           </span>
           <h1 className="cv-wordmark">CV Builder</h1>
         </div>
-        {/* Placeholders only: nothing is saved, reset, or exported yet. */}
+        {/* Saved and Reset are not built yet. */}
         <div className="cv-bar-actions">
           <span className="cv-saved" aria-hidden="true">
             <CheckIcon />
@@ -83,7 +120,15 @@ export default function App() {
           <button type="button" className="cv-reset" disabled>
             Reset
           </button>
-          <button type="button" className="cv-export" disabled>
+          <button
+            type="button"
+            className="cv-export"
+            disabled={exportBusy}
+            aria-busy={exportBusy}
+            onClick={() => {
+              void exportPdf()
+            }}
+          >
             Export PDF
           </button>
         </div>

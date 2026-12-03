@@ -161,13 +161,21 @@ body {
   font-weight: 500;
   color: #fff;
   background: var(--cv-ink);
+  cursor: pointer;
 }
 
-/* Placeholders: they do nothing yet, so they keep the full look. */
+/* Reset is still inert. Export's disabled state means a build is in progress. */
 .cv-reset:disabled,
 .cv-export:disabled {
   opacity: 1;
+}
+
+.cv-reset:disabled {
   cursor: default;
+}
+
+.cv-export:disabled {
+  cursor: progress;
 }
 
 @media (max-width: 30rem) {

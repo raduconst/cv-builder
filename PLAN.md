@@ -6,7 +6,7 @@ This file is the build plan for the first version of the CV builder. The decisio
 
 ## Current state
 
-Step 1 is done. The app is Vite, React, and TypeScript. `src/cv/document.ts` exports the CV types and `blankCvDocument` (empty strings and empty arrays). The page heading is "CV Builder". `README.md` and `LICENSE` are unchanged. The scaffold is committed on main as commit f973d7c ("initial commit"), and that commit is on origin/main. PLAN.md and examples/ are not committed yet. The editor is on the page and starts from `blankCvDocument`, the preview is `CvPdf` of the visitor's document, `sampleCvDocument` stays fixture data, and localStorage is not built.
+Step 1 is done. The app is Vite, React, and TypeScript. `src/cv/document.ts` exports the CV types and `blankCvDocument` (empty strings and empty arrays). The page heading is "CV Builder". `README.md` and `LICENSE` are unchanged. The scaffold is committed on main as commit f973d7c ("initial commit"), and that commit is on origin/main. PLAN.md and examples/ are not committed yet. The editor is on the page and starts from `blankCvDocument`, the preview is `CvPdf` of the visitor's document, that same PDF can be downloaded, `sampleCvDocument` stays fixture data, and localStorage is not built.
 
 `ExperienceRole.end` is a string. An empty end means no end date. Checking Present stores the word Present in that string.
 
@@ -49,7 +49,7 @@ Form on the left, PDF preview on the right. Repeatable groups for proficiencies,
 
 ### 4. Download
 
-Status: Not started
+Status: Done
 
 A button that saves that same PDF.
 
