@@ -20,6 +20,11 @@ const MAX_IMPORT_BYTES = 1_000_000
 const RESET_CONFIRM = 'confirm'
 const FILE_READ_FAILURE = 'This file could not be read.'
 const CLEAR_FAILURE = 'This CV could not be cleared from the browser.'
+const SAVED_NOTICE = 'Saved your latest changes'
+const SAVE_NOTICE_QUIET_MS = 800
+const SAVE_NOTICE_VISIBLE_MS = 2500
+
+type SaveNotice = 'hidden' | 'saved' | 'unsaved'
 
 function savePdfFile(blob: Blob, fileName: string) {
   const url = URL.createObjectURL(blob)
@@ -120,11 +125,15 @@ export default function App() {
   const [stored] = useState(readStoredCv)
   const [document, setDocument] = useState(stored.document)
   const [previewDocument, setPreviewDocument] = useState(stored.document)
-  const [saved, setSaved] = useState(stored.matched)
+  const [saveNotice, setSaveNotice] = useState<SaveNotice>(
+    stored.matched ? 'hidden' : 'unsaved',
+  )
   const [failure, setFailure] = useState<string | null>(null)
   const [editorKey, setEditorKey] = useState(0)
   const [exportBusy, setExportBusy] = useState(false)
   const exportInFlight = useRef(false)
+  const saveQuietTimer = useRef<number | null>(null)
+  const saveHideTimer = useRef<number | null>(null)
   const resetDialogRef = useRef<HTMLDialogElement>(null)
   const importInputRef = useRef<HTMLInputElement>(null)
   const resetFormId = useId()
@@ -138,6 +147,40 @@ export default function App() {
     }
   }, [document])
 
+  useEffect(() => {
+    return () => {
+      clearSaveNoticeTimers()
+    }
+  }, [])
+
+  function clearSaveNoticeTimers() {
+    if (saveQuietTimer.current !== null) {
+      window.clearTimeout(saveQuietTimer.current)
+      saveQuietTimer.current = null
+    }
+    if (saveHideTimer.current !== null) {
+      window.clearTimeout(saveHideTimer.current)
+      saveHideTimer.current = null
+    }
+  }
+
+  // One confirmation for a burst of edits. The store write already happened.
+  function scheduleSavedNotice() {
+    clearSaveNoticeTimers()
+    setSaveNotice('hidden')
+    saveQuietTimer.current = window.setTimeout(() => {
+      setSaveNotice('saved')
+      saveHideTimer.current = window.setTimeout(() => {
+        setSaveNotice('hidden')
+      }, SAVE_NOTICE_VISIBLE_MS)
+    }, SAVE_NOTICE_QUIET_MS)
+  }
+
+  function markUnsaved() {
+    clearSaveNoticeTimers()
+    setSaveNotice('unsaved')
+  }
+
   // Same element until the debounced document changes, so the viewer does not
   // rebuild the PDF on each keystroke. The element holds a copy.
   const preview = useMemo(
@@ -148,8 +191,12 @@ export default function App() {
   function onDocument(update: (current: CvDocument) => CvDocument) {
     const next = update(document)
     const wrote = persistCv(next)
-    setSaved(wrote)
-    if (wrote) setFailure(null)
+    if (wrote) {
+      setFailure(null)
+      scheduleSavedNotice()
+    } else {
+      markUnsaved()
+    }
     setDocument(next)
   }
 
@@ -166,8 +213,9 @@ export default function App() {
       setFailure(CLEAR_FAILURE)
       return
     }
+    clearSaveNoticeTimers()
+    setSaveNotice('hidden')
     setDocument(blankCvDocument)
-    setSaved(true)
     setFailure(null)
     setEditorKey((key) => key + 1)
   }
@@ -216,8 +264,13 @@ export default function App() {
       return
     }
     const wrote = persistCv(loaded.document)
-    setSaved(wrote)
-    setFailure(null)
+    if (wrote) {
+      setFailure(null)
+      scheduleSavedNotice()
+    } else {
+      setFailure(null)
+      markUnsaved()
+    }
     setDocument(loaded.document)
     setEditorKey((key) => key + 1)
   }
@@ -252,10 +305,16 @@ export default function App() {
         <div className="cv-bar-actions">
           <span
             className="cv-saved"
-            data-state={saved ? 'saved' : 'unsaved'}
+            data-state={saveNotice}
+            aria-live="polite"
           >
-            {saved ? <CheckIcon /> : null}
-            {saved ? 'Saved' : 'Not saved'}
+            {saveNotice === 'saved' ? (
+              <>
+                <CheckIcon />
+                {SAVED_NOTICE}
+              </>
+            ) : null}
+            {saveNotice === 'unsaved' ? 'Not saved' : null}
           </span>
           <button type="button" className="cv-reset" onClick={openResetDialog}>
             Reset

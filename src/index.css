@@ -138,22 +138,34 @@ body {
   gap: 0.25rem;
   margin-right: 0.4rem;
   font-size: 0.78rem;
-  color: var(--cv-faint);
+  color: var(--cv-text-soft);
   white-space: nowrap;
+}
+
+.cv-saved:empty {
+  display: none;
+}
+
+.cv-saved[data-state="saved"] {
+  animation: cv-notice-in 180ms ease;
 }
 
 .cv-saved .cv-icon {
   color: var(--cv-ok);
 }
 
-/* Faint text only. The check, and its green, belong to the saved state. */
 .cv-saved[data-state="unsaved"] {
   color: var(--cv-faint);
 }
 
-.cv-saved[data-state="unsaved"] .cv-icon {
-  display: none;
-  color: var(--cv-faint);
+@keyframes cv-notice-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
 }
 
 .cv-reset,
