@@ -1,9 +1,12 @@
+export interface CvLink {
+  id: string
+  url: string
+}
+
 export interface CvHeader {
   name: string
-  title: string
-  location: string
   email: string
-  phone: string
+  links: CvLink[]
 }
 
 export interface TechnicalProficiency {
@@ -18,50 +21,41 @@ export interface ExperienceRole {
   company: string
   location: string
   start: string
-  // Present is a later UI concern; an empty end stays "".
+  // "" or the word Present.
   end: string
   bullets: string[]
-  technologies: string
+}
+
+export interface ProjectEntry {
+  id: string
+  title: string
+  url: string
+  bullets: string[]
 }
 
 export interface EducationEntry {
   id: string
   credential: string
   institution: string
-  start: string
-  end: string
-}
-
-export interface CvLink {
-  id: string
-  label: string
-  url: string
+  graduated: string
 }
 
 export interface CvDocument {
   header: CvHeader
-  summary: string
   technicalProficiencies: TechnicalProficiency[]
   experience: ExperienceRole[]
+  projects: ProjectEntry[]
   education: EducationEntry[]
-  links: CvLink[]
-  expertise: string[]
-  languages: string[]
 }
 
 export const blankCvDocument: CvDocument = {
   header: {
     name: '',
-    title: '',
-    location: '',
     email: '',
-    phone: '',
+    links: [],
   },
-  summary: '',
   technicalProficiencies: [],
   experience: [],
+  projects: [],
   education: [],
-  links: [],
-  expertise: [],
-  languages: [],
 }

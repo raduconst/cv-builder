@@ -5,13 +5,12 @@ import type { CvDocument } from './document.ts'
 export const sampleCvDocument: CvDocument = {
   header: {
     name: 'Mara Ellison',
-    title: 'Product Engineer',
-    location: 'Lyon, France',
     email: 'mara.ellison@example.com',
-    phone: '+33 1 09 00 00 00',
+    links: [
+      { id: 'portfolio', url: 'https://example.com/' },
+      { id: 'github', url: 'github.com/mara' },
+    ],
   },
-  summary:
-    'Mara Ellison builds product interfaces that stay understandable when the workflow behind them is dense. She works with engineering on the shape of a feature before it is committed to code. The goal is a release that matches what people actually came to do.',
   technicalProficiencies: [
     {
       id: 'frontend',
@@ -26,13 +25,12 @@ export const sampleCvDocument: CvDocument = {
       role: 'Product Engineer',
       company: 'Northwind Studio',
       location: 'Remote',
-      start: 'Mar 2024',
+      start: 'June 2024',
       end: '',
       bullets: [
         'Built a component kit that design and engineering edit in the same repository.',
         'Shortened layout trials by keeping the prototype next to the shipping UI.',
       ],
-      technologies: 'TypeScript, React',
     },
     {
       id: 'harbor-tools',
@@ -40,12 +38,22 @@ export const sampleCvDocument: CvDocument = {
       company: 'Harbor Tools',
       location: 'Lyon',
       start: 'Jan 2020',
-      end: 'Feb 2024',
+      end: 'Sept 2024',
       bullets: [
         'Rewrote repeated support answers into short guidance inside the product.',
         'Left incident notes so the next shift could see which checks had already failed.',
       ],
-      technologies: '',
+    },
+  ],
+  projects: [
+    {
+      id: 'layout-trials',
+      title: 'Layout trials',
+      url: 'https://example.com/layout/',
+      bullets: [
+        'Kept the prototype next to the shipping UI so a trial could be compared in one place.',
+        'Left the trial notes in the same repository as the component kit.',
+      ],
     },
   ],
   education: [
@@ -53,22 +61,7 @@ export const sampleCvDocument: CvDocument = {
       id: 'atelier-lumiere',
       credential: 'BSc Interaction Design',
       institution: 'Atelier Lumière',
-      start: '2016',
-      end: '2019',
+      graduated: 'July 2019',
     },
   ],
-  links: [
-    {
-      id: 'portfolio',
-      label: 'Portfolio',
-      url: 'https://example.com',
-    },
-  ],
-  expertise: [
-    'Interaction design',
-    'Design systems',
-    'Prototyping',
-    'Release scope',
-  ],
-  languages: ['French', 'English'],
 }

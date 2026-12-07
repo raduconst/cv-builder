@@ -1,53 +1,52 @@
 import type {
   CvDocument,
   CvHeader,
-  CvLink,
   EducationEntry,
   ExperienceRole,
+  ProjectEntry,
   TechnicalProficiency,
 } from './document.ts'
+import { canonicalMonthYear } from '../editor/jobDate.ts'
 
 export interface ContactItem {
   text: string
-  href: string | null
+  href: string
 }
 
 export interface HeaderView {
   name: string | null
-  title: string | null
   contact: ContactItem[]
 }
 
 export interface ExperienceView {
-  role: string | null
-  company: string | null
-  location: string | null
+  headline: string | null
   dates: string | null
   bullets: string[]
-  technologies: string | null
+}
+
+export interface ProjectView {
+  title: string | null
+  url: ContactItem | null
+  bullets: string[]
 }
 
 export interface EducationView {
-  credential: string | null
   institution: string | null
-  years: string | null
-}
-
-export interface LinkView {
-  label: string
-  href: string | null
+  credential: string | null
+  line: string | null
+  graduated: string | null
 }
 
 export interface CvSections {
   header: HeaderView | null
-  summary: string | null
-  technicalProficiencies: string[] | null
+  skills: string[] | null
   experience: ExperienceView[] | null
+  projects: ProjectView[] | null
   education: EducationView[] | null
-  links: LinkView[] | null
-  expertise: string[] | null
-  languages: string[] | null
 }
+
+const HTTP = 'http://'
+const HTTPS = 'https://'
 
 function text(value: string): string | null {
   const trimmed = value.trim()
@@ -75,13 +74,36 @@ function compact<T>(items: readonly (T | null)[]): T[] | null {
   return nullIfEmpty(kept)
 }
 
-// A missing side is omitted. A missing end is left missing.
-// A filled range joins the two parts with a dash. Present is an end value.
-function dateSpan(start: string, end: string, dash: string): string | null {
-  const opened = text(start)
-  const closed = text(end)
-  if (opened !== null && closed !== null) return `${opened}${dash}${closed}`
-  return opened ?? closed
+// Display text drops a leading http:// or https:// and one trailing slash.
+// The href keeps a stored scheme. A scheme-less value uses https:// and the
+// trimmed stored text. The stored URL is not rewritten.
+function linkDisplay(url: string): ContactItem | null {
+  const stored = url.trim()
+  if (stored === '') return null
+  let visible = stored
+  let href = stored
+  if (stored.startsWith(HTTPS)) {
+    visible = stored.slice(HTTPS.length)
+  } else if (stored.startsWith(HTTP)) {
+    visible = stored.slice(HTTP.length)
+  } else {
+    href = `${HTTPS}${stored}`
+  }
+  if (visible.endsWith('/')) visible = visible.slice(0, -1)
+  if (visible === '') return null
+  return { text: visible, href }
+}
+
+function shownDate(value: string): string | null {
+  const trimmed = value.trim()
+  if (trimmed === '') return null
+  return canonicalMonthYear(trimmed)
+}
+
+// A missing side is omitted. Present is an end value.
+function dateSpan(start: string | null, end: string | null): string | null {
+  if (start !== null && end !== null) return `${start} \u2013 ${end}`
+  return start ?? end
 }
 
 function proficiencyLine(group: TechnicalProficiency): string | null {
@@ -93,68 +115,85 @@ function proficiencyLine(group: TechnicalProficiency): string | null {
 
 function contactItems(header: CvHeader): ContactItem[] {
   const items: ContactItem[] = []
-  const location = text(header.location)
   const email = text(header.email)
-  const phone = text(header.phone)
-  if (location !== null) items.push({ text: location, href: null })
   if (email !== null) items.push({ text: email, href: `mailto:${email}` })
-  if (phone !== null) items.push({ text: phone, href: null })
+  for (const link of header.links) {
+    const display = linkDisplay(link.url)
+    if (display !== null) items.push(display)
+  }
   return items
 }
 
 function headerView(header: CvHeader): HeaderView | null {
   const name = text(header.name)
-  const title = text(header.title)
   const contact = contactItems(header)
-  if (name === null && title === null && contact.length === 0) return null
-  return { name, title, contact }
+  if (name === null && contact.length === 0) return null
+  return { name, contact }
+}
+
+// "Role, Company – City". Location alone is the location.
+// The en dash is appended only when a location follows a role or a company.
+function experienceHeadline(
+  role: string | null,
+  company: string | null,
+  location: string | null,
+): string | null {
+  let headline: string | null
+  if (role !== null && company !== null) headline = `${role}, ${company}`
+  else headline = role ?? company
+  if (location === null) return headline
+  if (headline === null) return location
+  return `${headline} \u2013 ${location}`
 }
 
 function experienceView(entry: ExperienceRole): ExperienceView | null {
-  const role = text(entry.role)
-  const company = text(entry.company)
-  const location = text(entry.location)
-  const dates = dateSpan(entry.start, entry.end, ' – ')
+  const headline = experienceHeadline(
+    text(entry.role),
+    text(entry.company),
+    text(entry.location),
+  )
+  const dates = dateSpan(shownDate(entry.start), shownDate(entry.end))
   const bullets = texts(entry.bullets)
-  const technologies = text(entry.technologies)
-  if (
-    role === null &&
-    company === null &&
-    location === null &&
-    dates === null &&
-    bullets.length === 0 &&
-    technologies === null
-  ) {
-    return null
+  if (headline === null && dates === null && bullets.length === 0) return null
+  return { headline, dates, bullets }
+}
+
+function projectView(entry: ProjectEntry): ProjectView | null {
+  const title = text(entry.title)
+  const url = linkDisplay(entry.url)
+  const bullets = texts(entry.bullets)
+  if (title === null && url === null && bullets.length === 0) return null
+  return { title, url, bullets }
+}
+
+// "Institution – Credential", with a missing side omitted.
+function educationLine(
+  institution: string | null,
+  credential: string | null,
+): string | null {
+  if (institution !== null && credential !== null) {
+    return `${institution} \u2013 ${credential}`
   }
-  return { role, company, location, dates, bullets, technologies }
+  return institution ?? credential
 }
 
 function educationView(entry: EducationEntry): EducationView | null {
-  const credential = text(entry.credential)
   const institution = text(entry.institution)
-  const years = dateSpan(entry.start, entry.end, '–')
-  if (credential === null && institution === null && years === null) return null
-  return { credential, institution, years }
-}
-
-function linkView(link: CvLink): LinkView | null {
-  const label = text(link.label)
-  if (label === null) return null
-  return { label, href: text(link.url) }
+  const credential = text(entry.credential)
+  const line = educationLine(institution, credential)
+  const graduated = shownDate(entry.graduated)
+  if (institution === null && credential === null && graduated === null) {
+    return null
+  }
+  return { institution, credential, line, graduated }
 }
 
 export function cvSections(document: CvDocument): CvSections {
   return {
     header: headerView(document.header),
-    summary: text(document.summary),
-    technicalProficiencies: compact(
-      document.technicalProficiencies.map(proficiencyLine),
-    ),
+    skills: compact(document.technicalProficiencies.map(proficiencyLine)),
     experience: compact(document.experience.map(experienceView)),
+    projects: compact(document.projects.map(projectView)),
     education: compact(document.education.map(educationView)),
-    links: compact(document.links.map(linkView)),
-    expertise: nullIfEmpty(texts(document.expertise)),
-    languages: nullIfEmpty(texts(document.languages)),
   }
 }

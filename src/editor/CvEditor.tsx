@@ -4,34 +4,35 @@ import type { CvDocument } from '../cv/document.ts'
 import {
   appendBullet,
   appendEducation,
-  appendExpertise,
-  appendLanguage,
   appendLink,
   appendProficiency,
+  appendProject,
+  appendProjectBullet,
   appendRole,
+  composeGraduation,
+  moveBullet,
   moveEducation,
-  moveExpertise,
-  moveLanguage,
   moveLink,
   moveProficiency,
+  moveProject,
+  moveProjectBullet,
   moveRole,
+  parseGraduation,
   removeBullet,
   removeEducation,
-  removeExpertise,
-  removeLanguage,
   removeLink,
   removeProficiency,
+  removeProject,
+  removeProjectBullet,
   removeRole,
   setEducationField,
-  setExpertise,
   setHeaderField,
-  setLanguage,
-  setLinkField,
+  setLinkUrl,
   setProficiencyField,
+  setProjectField,
   setRoleEnd,
   setRoleField,
   setRoleStart,
-  setSummary,
 } from './editDocument.ts'
 import { MONTHS, PRESENT, parseJobDate } from './jobDate.ts'
 
@@ -54,6 +55,25 @@ function shownJobDate(stored: string, draft: DateDraft | undefined): DateDraft {
   return parsed
 }
 
+// A half-typed year stays here so the control can show it.
+// A bare four-digit year leaves the month empty. A month plus that year
+// stores "June 2019". A year with no month stores the year. There is no Present.
+function shownGraduation(
+  stored: string,
+  draft: DateDraft | undefined,
+): DateDraft {
+  if (draft !== undefined) return draft
+  return parseGraduation(stored)
+}
+
+function replaceAt(
+  items: readonly string[],
+  index: number,
+  value: string,
+): string[] {
+  return items.map((item, itemIndex) => (itemIndex === index ? value : item))
+}
+
 function replaceBullet(
   document: CvDocument,
   roleId: string,
@@ -64,11 +84,24 @@ function replaceBullet(
     ...document,
     experience: document.experience.map((role) => {
       if (role.id !== roleId) return role
+      return { ...role, bullets: replaceAt(role.bullets, index, value) }
+    }),
+  }
+}
+
+function replaceProjectBullet(
+  document: CvDocument,
+  projectId: string,
+  index: number,
+  value: string,
+): CvDocument {
+  return {
+    ...document,
+    projects: document.projects.map((project) => {
+      if (project.id !== projectId) return project
       return {
-        ...role,
-        bullets: role.bullets.map((bullet, bulletIndex) =>
-          bulletIndex === index ? value : bullet,
-        ),
+        ...project,
+        bullets: replaceAt(project.bullets, index, value),
       }
     }),
   }
@@ -116,6 +149,10 @@ function omitDraft(
 
 function bulletFieldId(roleId: string, index: number): string {
   return `bullet-${roleId}-${index}`
+}
+
+function projectBulletFieldId(projectId: string, index: number): string {
+  return `project-bullet-${projectId}-${index}`
 }
 
 function ChevronIcon({ open }: { open: boolean }) {
@@ -297,58 +334,6 @@ function RowActions({
   )
 }
 
-// Caption above, then the input and its row actions on one line.
-// The label holds only the caption so the buttons never name the input.
-function CompactEntry({
-  id,
-  field,
-  label,
-  value,
-  group,
-  index,
-  count,
-  onChange,
-  onMove,
-  onRemove,
-}: {
-  id: string
-  field: string
-  label: string
-  value: string
-  group: string
-  index: number
-  count: number
-  onChange: (value: string) => void
-  onMove: (direction: 'up' | 'down') => void
-  onRemove: () => void
-}) {
-  return (
-    <div className="editor-entry editor-entry--compact" data-field={field}>
-      <label className="editor-field-caption" htmlFor={id}>
-        {label}
-      </label>
-      <div className="editor-compact-row">
-        <input
-          id={id}
-          type="text"
-          value={value}
-          onChange={(event) => {
-            onChange(event.target.value)
-          }}
-        />
-        <RowActions
-          group={group}
-          index={index}
-          count={count}
-          variant="compact"
-          onMove={onMove}
-          onRemove={onRemove}
-        />
-      </div>
-    </div>
-  )
-}
-
 // "block" is the full-width Add action. "inline" is the compact, left-aligned
 // one used for bullets.
 function AddButton({
@@ -415,14 +400,94 @@ function EditorCard({
   )
 }
 
+function BulletBlock({
+  bullets,
+  controlId,
+  addId,
+  onChange,
+  onMove,
+  onRemove,
+  onAdd,
+  queueFocus,
+}: {
+  bullets: readonly string[]
+  controlId: (index: number) => string
+  addId: string
+  onChange: (index: number, value: string) => void
+  onMove: (index: number, direction: 'up' | 'down') => void
+  onRemove: (index: number) => void
+  onAdd: () => void
+  queueFocus: (id: string) => void
+}) {
+  return (
+    <div className="editor-bullets">
+      <div className="editor-field-caption">Bullets</div>
+      {bullets.map((bullet, bulletIndex) => (
+        <div className="editor-bullet" key={bulletIndex}>
+          <input
+            id={controlId(bulletIndex)}
+            type="text"
+            aria-label="Bullet"
+            value={bullet}
+            onChange={(event) => {
+              onChange(bulletIndex, event.target.value)
+            }}
+          />
+          <button
+            type="button"
+            className="editor-move editor-move-up"
+            aria-label="Move bullet up"
+            disabled={bulletIndex === 0}
+            onClick={() => {
+              onMove(bulletIndex, 'up')
+            }}
+          >
+            Up
+          </button>
+          <button
+            type="button"
+            className="editor-move editor-move-down"
+            aria-label="Move bullet down"
+            disabled={bulletIndex === bullets.length - 1}
+            onClick={() => {
+              onMove(bulletIndex, 'down')
+            }}
+          >
+            <ArrowDownIcon />
+            Down
+          </button>
+          <button
+            type="button"
+            className="editor-remove editor-bullet-remove"
+            aria-label="Remove bullet"
+            onClick={() => {
+              queueFocus(
+                focusAfterIndex(bullets.length, bulletIndex, controlId, addId),
+              )
+              onRemove(bulletIndex)
+            }}
+          >
+            <CloseIcon />
+          </button>
+        </div>
+      ))}
+      <AddButton id={addId} label="Add bullet" variant="inline" onClick={onAdd} />
+    </div>
+  )
+}
+
 function HeaderSection({
   header,
   onDocument,
+  queueFocus,
 }: {
   header: CvDocument['header']
   onDocument: Edit
+  queueFocus: (id: string) => void
 }) {
-  function change(field: keyof CvDocument['header'], value: string) {
+  const links = header.links
+
+  function change(field: 'name' | 'email', value: string) {
     onDocument((current) => setHeaderField(current, field, value))
   }
 
@@ -437,32 +502,6 @@ function HeaderSection({
         }}
       />
       <TextField
-        field="title"
-        label="Title"
-        value={header.title}
-        onChange={(value) => {
-          change('title', value)
-        }}
-      />
-      <div className="editor-field-group editor-field-group--halves">
-        <TextField
-          field="location"
-          label="Location"
-          value={header.location}
-          onChange={(value) => {
-            change('location', value)
-          }}
-        />
-        <TextField
-          field="phone"
-          label="Phone"
-          value={header.phone}
-          onChange={(value) => {
-            change('phone', value)
-          }}
-        />
-      </div>
-      <TextField
         field="email"
         label="Email"
         value={header.email}
@@ -470,34 +509,53 @@ function HeaderSection({
           change('email', value)
         }}
       />
-    </EditorCard>
-  )
-}
-
-function SummarySection({
-  summary,
-  onDocument,
-}: {
-  summary: string
-  onDocument: Edit
-}) {
-  const titleId = useId()
-
-  return (
-    <EditorCard title="Professional Summary" titleId={titleId}>
-      <textarea
-        aria-labelledby={titleId}
-        value={summary}
-        onChange={(event) => {
-          const value = event.target.value
-          onDocument((current) => setSummary(current, value))
+      {links.map((link, index) => (
+        <div className="editor-entry" data-field="url" key={link.id}>
+          <label htmlFor={`link-${link.id}-url`}>
+            URL
+            <input
+              id={`link-${link.id}-url`}
+              type="text"
+              value={link.url}
+              onChange={(event) => {
+                const value = event.target.value
+                onDocument((current) => setLinkUrl(current, link.id, value))
+              }}
+            />
+          </label>
+          <RowActions
+            group="link"
+            index={index}
+            count={links.length}
+            onMove={(direction) => {
+              onDocument((current) => moveLink(current, link.id, direction))
+            }}
+            onRemove={() => {
+              queueFocus(
+                focusAfterId(
+                  links,
+                  link.id,
+                  (id) => `link-${id}-url`,
+                  'add-link',
+                ),
+              )
+              onDocument((current) => removeLink(current, link.id))
+            }}
+          />
+        </div>
+      ))}
+      <AddButton
+        id="add-link"
+        label="Add link"
+        onClick={() => {
+          onDocument((current) => appendLink(current, createId))
         }}
       />
     </EditorCard>
   )
 }
 
-function ProficiencySection({
+function SkillsSection({
   items,
   onDocument,
   queueFocus,
@@ -507,7 +565,7 @@ function ProficiencySection({
   queueFocus: (id: string) => void
 }) {
   return (
-    <EditorCard title="Technical Proficiencies">
+    <EditorCard title="Skills">
       {items.map((item, index) => (
         <div className="editor-entry" key={item.id}>
           <div className="editor-field-group editor-field-group--halves">
@@ -534,7 +592,7 @@ function ProficiencySection({
             />
           </div>
           <RowActions
-            group="proficiency"
+            group="skill group"
             index={index}
             count={items.length}
             onMove={(direction) => {
@@ -558,7 +616,7 @@ function ProficiencySection({
       ))}
       <AddButton
         id="add-proficiency"
-        label="Add proficiency"
+        label="Add skill group"
         onClick={() => {
           onDocument((current) => appendProficiency(current, createId))
         }}
@@ -594,7 +652,7 @@ function ExperienceSection({
   queueFocus: (id: string) => void
 }) {
   return (
-    <EditorCard title="Professional Experience">
+    <EditorCard title="Experience">
       {roles.map((role, index) => {
         const start = shownJobDate(role.start, startDrafts[role.id])
         const end = shownJobDate(role.end, endDrafts[role.id])
@@ -676,68 +734,40 @@ function ExperienceSection({
                   type="checkbox"
                   checked={present}
                   onChange={(event) => {
-                    onPresent(role.id, event.target.checked, end.month, end.year)
+                    onPresent(
+                      role.id,
+                      event.target.checked,
+                      end.month,
+                      end.year,
+                    )
                   }}
                 />
                 Present
               </label>
             </div>
-            <div className="editor-bullets">
-              <div className="editor-field-caption">Bullets</div>
-              {role.bullets.map((bullet, bulletIndex) => (
-                <div className="editor-bullet" key={bulletIndex}>
-                  <input
-                    id={bulletFieldId(role.id, bulletIndex)}
-                    type="text"
-                    aria-label="Bullet"
-                    value={bullet}
-                    onChange={(event) => {
-                      const value = event.target.value
-                      onDocument((current) =>
-                        replaceBullet(current, role.id, bulletIndex, value),
-                      )
-                    }}
-                  />
-                  <button
-                    type="button"
-                    className="editor-remove editor-bullet-remove"
-                    aria-label="Remove bullet"
-                    onClick={() => {
-                      queueFocus(
-                        focusAfterIndex(
-                          role.bullets.length,
-                          bulletIndex,
-                          (itemIndex) => bulletFieldId(role.id, itemIndex),
-                          `add-bullet-${role.id}`,
-                        ),
-                      )
-                      onDocument((current) =>
-                        removeBullet(current, role.id, bulletIndex),
-                      )
-                    }}
-                  >
-                    <CloseIcon />
-                  </button>
-                </div>
-              ))}
-              <AddButton
-                id={`add-bullet-${role.id}`}
-                label="Add bullet"
-                variant="inline"
-                onClick={() => {
-                  onDocument((current) => appendBullet(current, role.id))
-                }}
-              />
-            </div>
-            <TextField
-              field="technologies"
-              label="Technologies"
-              value={role.technologies}
-              onChange={(value) => {
+            <BulletBlock
+              bullets={role.bullets}
+              controlId={(bulletIndex) => bulletFieldId(role.id, bulletIndex)}
+              addId={`add-bullet-${role.id}`}
+              onChange={(bulletIndex, value) => {
                 onDocument((current) =>
-                  setRoleField(current, role.id, 'technologies', value),
+                  replaceBullet(current, role.id, bulletIndex, value),
                 )
               }}
+              onMove={(bulletIndex, direction) => {
+                onDocument((current) =>
+                  moveBullet(current, role.id, bulletIndex, direction),
+                )
+              }}
+              onRemove={(bulletIndex) => {
+                onDocument((current) =>
+                  removeBullet(current, role.id, bulletIndex),
+                )
+              }}
+              onAdd={() => {
+                onDocument((current) => appendBullet(current, role.id))
+              }}
+              queueFocus={queueFocus}
             />
             <RowActions
               group="role"
@@ -764,262 +794,186 @@ function ExperienceSection({
   )
 }
 
-function EducationSection({
-  entries,
+function ProjectsSection({
+  projects,
   onDocument,
   queueFocus,
 }: {
-  entries: CvDocument['education']
+  projects: CvDocument['projects']
   onDocument: Edit
   queueFocus: (id: string) => void
 }) {
   return (
-    <EditorCard title="Education">
-      {entries.map((entry, index) => (
-        <div className="editor-entry" key={entry.id}>
-          <div className="editor-field-group editor-field-group--halves">
+    <EditorCard title="Projects">
+      {projects.map((project, index) => (
+        <div className="editor-entry" key={project.id}>
+          <div className="editor-field-group editor-field-group--role-company">
             <TextField
-              id={`education-${entry.id}-credential`}
-              field="credential"
-              label="Credential"
-              value={entry.credential}
+              id={`project-${project.id}-title`}
+              field="title"
+              label="Title"
+              value={project.title}
               onChange={(value) => {
                 onDocument((current) =>
-                  setEducationField(current, entry.id, 'credential', value),
-                )
-              }}
-            />
-            <TextField
-              field="institution"
-              label="Institution"
-              value={entry.institution}
-              onChange={(value) => {
-                onDocument((current) =>
-                  setEducationField(current, entry.id, 'institution', value),
-                )
-              }}
-            />
-          </div>
-          <div className="editor-field-group editor-field-group--halves">
-            <TextField
-              field="start-year"
-              label="Start year"
-              value={entry.start}
-              onChange={(value) => {
-                onDocument((current) =>
-                  setEducationField(current, entry.id, 'start', value.trim()),
-                )
-              }}
-            />
-            <TextField
-              field="end-year"
-              label="End year"
-              value={entry.end}
-              onChange={(value) => {
-                onDocument((current) =>
-                  setEducationField(current, entry.id, 'end', value.trim()),
-                )
-              }}
-            />
-          </div>
-          <RowActions
-            group="education"
-            index={index}
-            count={entries.length}
-            onMove={(direction) => {
-              onDocument((current) =>
-                moveEducation(current, entry.id, direction),
-              )
-            }}
-            onRemove={() => {
-              queueFocus(
-                focusAfterId(
-                  entries,
-                  entry.id,
-                  (id) => `education-${id}-credential`,
-                  'add-education',
-                ),
-              )
-              onDocument((current) => removeEducation(current, entry.id))
-            }}
-          />
-        </div>
-      ))}
-      <AddButton
-        id="add-education"
-        label="Add education"
-        onClick={() => {
-          onDocument((current) => appendEducation(current, createId))
-        }}
-      />
-    </EditorCard>
-  )
-}
-
-function LinkSection({
-  links,
-  onDocument,
-  queueFocus,
-}: {
-  links: CvDocument['links']
-  onDocument: Edit
-  queueFocus: (id: string) => void
-}) {
-  return (
-    <EditorCard title="Links">
-      {links.map((link, index) => (
-        <div className="editor-entry" key={link.id}>
-          <div className="editor-field-group editor-field-group--halves">
-            <TextField
-              id={`link-${link.id}-label`}
-              field="label"
-              label="Label"
-              value={link.label}
-              onChange={(value) => {
-                onDocument((current) =>
-                  setLinkField(current, link.id, 'label', value),
+                  setProjectField(current, project.id, 'title', value),
                 )
               }}
             />
             <TextField
               field="url"
               label="URL"
-              value={link.url}
+              value={project.url}
               onChange={(value) => {
                 onDocument((current) =>
-                  setLinkField(current, link.id, 'url', value),
+                  setProjectField(current, project.id, 'url', value),
                 )
               }}
             />
           </div>
+          <BulletBlock
+            bullets={project.bullets}
+            controlId={(bulletIndex) =>
+              projectBulletFieldId(project.id, bulletIndex)
+            }
+            addId={`add-project-bullet-${project.id}`}
+            onChange={(bulletIndex, value) => {
+              onDocument((current) =>
+                replaceProjectBullet(current, project.id, bulletIndex, value),
+              )
+            }}
+            onMove={(bulletIndex, direction) => {
+              onDocument((current) =>
+                moveProjectBullet(current, project.id, bulletIndex, direction),
+              )
+            }}
+            onRemove={(bulletIndex) => {
+              onDocument((current) =>
+                removeProjectBullet(current, project.id, bulletIndex),
+              )
+            }}
+            onAdd={() => {
+              onDocument((current) => appendProjectBullet(current, project.id))
+            }}
+            queueFocus={queueFocus}
+          />
           <RowActions
-            group="link"
+            group="project"
             index={index}
-            count={links.length}
+            count={projects.length}
             onMove={(direction) => {
-              onDocument((current) => moveLink(current, link.id, direction))
+              onDocument((current) =>
+                moveProject(current, project.id, direction),
+              )
             }}
             onRemove={() => {
               queueFocus(
                 focusAfterId(
-                  links,
-                  link.id,
-                  (id) => `link-${id}-label`,
-                  'add-link',
+                  projects,
+                  project.id,
+                  (id) => `project-${id}-title`,
+                  'add-project',
                 ),
               )
-              onDocument((current) => removeLink(current, link.id))
+              onDocument((current) => removeProject(current, project.id))
             }}
           />
         </div>
       ))}
       <AddButton
-        id="add-link"
-        label="Add link"
+        id="add-project"
+        label="Add project"
         onClick={() => {
-          onDocument((current) => appendLink(current, createId))
+          onDocument((current) => appendProject(current, createId))
         }}
       />
     </EditorCard>
   )
 }
 
-function ExpertiseSection({
-  labels,
+function EducationSection({
+  entries,
+  graduationDrafts,
   onDocument,
-  queueFocus,
+  onGraduation,
+  onRemove,
 }: {
-  labels: CvDocument['expertise']
+  entries: CvDocument['education']
+  graduationDrafts: Record<string, DateDraft>
   onDocument: Edit
-  queueFocus: (id: string) => void
+  onGraduation: (entryId: string, month: string, year: string) => void
+  onRemove: (entryId: string) => void
 }) {
   return (
-    <EditorCard title="Areas of Expertise">
-      {labels.map((label, index) => (
-        <CompactEntry
-          key={index}
-          id={`expertise-${index}`}
-          field="expertise"
-          label="Expertise"
-          value={label}
-          group="expertise"
-          index={index}
-          count={labels.length}
-          onChange={(value) => {
-            onDocument((current) => setExpertise(current, index, value))
-          }}
-          onMove={(direction) => {
-            onDocument((current) => moveExpertise(current, index, direction))
-          }}
-          onRemove={() => {
-            queueFocus(
-              focusAfterIndex(
-                labels.length,
-                index,
-                (itemIndex) => `expertise-${itemIndex}`,
-                'add-expertise',
-              ),
-            )
-            onDocument((current) => removeExpertise(current, index))
-          }}
-        />
-      ))}
+    <EditorCard title="Education">
+      {entries.map((entry, index) => {
+        const graduated = shownGraduation(
+          entry.graduated,
+          graduationDrafts[entry.id],
+        )
+        return (
+          <div className="editor-entry" key={entry.id}>
+            <div className="editor-field-group editor-field-group--halves">
+              <TextField
+                field="institution"
+                label="Institution"
+                value={entry.institution}
+                onChange={(value) => {
+                  onDocument((current) =>
+                    setEducationField(current, entry.id, 'institution', value),
+                  )
+                }}
+              />
+              <TextField
+                id={`education-${entry.id}-credential`}
+                field="credential"
+                label="Credential"
+                value={entry.credential}
+                onChange={(value) => {
+                  onDocument((current) =>
+                    setEducationField(current, entry.id, 'credential', value),
+                  )
+                }}
+              />
+            </div>
+            <div className="editor-field-group editor-field-group--graduated">
+              <MonthField
+                field="graduated-month"
+                label="Graduation month"
+                value={graduated.month}
+                onChange={(month) => {
+                  onGraduation(entry.id, month, graduated.year)
+                }}
+              />
+              <TextField
+                field="graduated-year"
+                label="Graduation year"
+                value={graduated.year}
+                onChange={(year) => {
+                  onGraduation(entry.id, graduated.month, year)
+                }}
+              />
+            </div>
+            <RowActions
+              group="education"
+              index={index}
+              count={entries.length}
+              onMove={(direction) => {
+                onDocument((current) =>
+                  moveEducation(current, entry.id, direction),
+                )
+              }}
+              onRemove={() => {
+                onRemove(entry.id)
+              }}
+            />
+          </div>
+        )
+      })}
       <AddButton
-        id="add-expertise"
-        label="Add expertise"
+        id="add-education"
+        label="Add education"
         onClick={() => {
-          onDocument((current) => appendExpertise(current))
-        }}
-      />
-    </EditorCard>
-  )
-}
-
-function LanguageSection({
-  languages,
-  onDocument,
-  queueFocus,
-}: {
-  languages: CvDocument['languages']
-  onDocument: Edit
-  queueFocus: (id: string) => void
-}) {
-  return (
-    <EditorCard title="Languages">
-      {languages.map((language, index) => (
-        <CompactEntry
-          key={index}
-          id={`language-${index}`}
-          field="language"
-          label="Language"
-          value={language}
-          group="language"
-          index={index}
-          count={languages.length}
-          onChange={(value) => {
-            onDocument((current) => setLanguage(current, index, value))
-          }}
-          onMove={(direction) => {
-            onDocument((current) => moveLanguage(current, index, direction))
-          }}
-          onRemove={() => {
-            queueFocus(
-              focusAfterIndex(
-                languages.length,
-                index,
-                (itemIndex) => `language-${itemIndex}`,
-                'add-language',
-              ),
-            )
-            onDocument((current) => removeLanguage(current, index))
-          }}
-        />
-      ))}
-      <AddButton
-        id="add-language"
-        label="Add language"
-        onClick={() => {
-          onDocument((current) => appendLanguage(current))
+          onDocument((current) => appendEducation(current, createId))
         }}
       />
     </EditorCard>
@@ -1035,6 +989,9 @@ export function CvEditor({
 }) {
   const [startDrafts, setStartDrafts] = useState<Record<string, DateDraft>>({})
   const [endDrafts, setEndDrafts] = useState<Record<string, DateDraft>>({})
+  const [graduationDrafts, setGraduationDrafts] = useState<
+    Record<string, DateDraft>
+  >({})
   const pendingFocus = useRef<string | null>(null)
 
   useEffect(() => {
@@ -1049,12 +1006,14 @@ export function CvEditor({
   }
 
   function remember(
-    setDrafts: (update: (drafts: Record<string, DateDraft>) => Record<string, DateDraft>) => void,
-    roleId: string,
+    setDrafts: (
+      update: (drafts: Record<string, DateDraft>) => Record<string, DateDraft>,
+    ) => void,
+    id: string,
     month: string,
     year: string,
   ) {
-    setDrafts((drafts) => ({ ...drafts, [roleId]: { month, year } }))
+    setDrafts((drafts) => ({ ...drafts, [id]: { month, year } }))
   }
 
   return (
@@ -1064,9 +1023,12 @@ export function CvEditor({
         event.preventDefault()
       }}
     >
-      <HeaderSection header={document.header} onDocument={onDocument} />
-      <SummarySection summary={document.summary} onDocument={onDocument} />
-      <ProficiencySection
+      <HeaderSection
+        header={document.header}
+        onDocument={onDocument}
+        queueFocus={queueFocus}
+      />
+      <SkillsSection
         items={document.technicalProficiencies}
         onDocument={onDocument}
         queueFocus={queueFocus}
@@ -1107,25 +1069,38 @@ export function CvEditor({
         }}
         queueFocus={queueFocus}
       />
+      <ProjectsSection
+        projects={document.projects}
+        onDocument={onDocument}
+        queueFocus={queueFocus}
+      />
       <EducationSection
         entries={document.education}
+        graduationDrafts={graduationDrafts}
         onDocument={onDocument}
-        queueFocus={queueFocus}
-      />
-      <LinkSection
-        links={document.links}
-        onDocument={onDocument}
-        queueFocus={queueFocus}
-      />
-      <ExpertiseSection
-        labels={document.expertise}
-        onDocument={onDocument}
-        queueFocus={queueFocus}
-      />
-      <LanguageSection
-        languages={document.languages}
-        onDocument={onDocument}
-        queueFocus={queueFocus}
+        onGraduation={(entryId, month, year) => {
+          remember(setGraduationDrafts, entryId, month, year)
+          onDocument((current) =>
+            setEducationField(
+              current,
+              entryId,
+              'graduated',
+              composeGraduation(month, year),
+            ),
+          )
+        }}
+        onRemove={(entryId) => {
+          setGraduationDrafts((drafts) => omitDraft(drafts, entryId))
+          queueFocus(
+            focusAfterId(
+              document.education,
+              entryId,
+              (id) => `education-${id}-credential`,
+              'add-education',
+            ),
+          )
+          onDocument((current) => removeEducation(current, entryId))
+        }}
       />
     </form>
   )

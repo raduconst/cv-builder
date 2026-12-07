@@ -4,35 +4,35 @@ import { sampleCvDocument } from '../cv/sampleDocument.ts'
 import {
   appendBullet,
   appendEducation,
-  appendExpertise,
-  appendLanguage,
   appendLink,
   appendProficiency,
+  appendProject,
+  appendProjectBullet,
   appendRole,
+  composeGraduation,
   moveBullet,
   moveEducation,
-  moveExpertise,
-  moveLanguage,
   moveLink,
   moveProficiency,
+  moveProject,
+  moveProjectBullet,
   moveRole,
+  parseGraduation,
   removeBullet,
   removeEducation,
-  removeExpertise,
-  removeLanguage,
   removeLink,
   removeProficiency,
+  removeProject,
+  removeProjectBullet,
   removeRole,
   setEducationField,
-  setExpertise,
   setHeaderField,
-  setLanguage,
-  setLinkField,
+  setLinkUrl,
   setProficiencyField,
+  setProjectField,
   setRoleEnd,
   setRoleField,
   setRoleStart,
-  setSummary,
 } from './editDocument.ts'
 
 function expectMove<T>(
@@ -61,28 +61,25 @@ function roleRow(id: string, bullets: string[] = []) {
     start: 'Jan 2020',
     end: 'Feb 2024',
     bullets,
-    technologies: id,
   }
 }
 
+function projectRow(id: string, bullets: string[] = []) {
+  return { id, title: id, url: id, bullets }
+}
+
 describe('editDocument', () => {
-  it('sets any header field and the summary', () => {
-    const fields = ['name', 'title', 'location', 'email', 'phone'] as const
-    let document = setSummary(blankCvDocument, 'Summary')
-    for (const field of fields) {
-      document = setHeaderField(document, field, field)
-    }
+  it('sets the header name and email', () => {
+    let document = setHeaderField(blankCvDocument, 'name', 'name')
+    document = setHeaderField(document, 'email', 'email')
 
     expect(document.header).toEqual({
       name: 'name',
-      title: 'title',
-      location: 'location',
       email: 'email',
-      phone: 'phone',
+      links: [],
     })
-    expect(document.summary).toBe('Summary')
     expect(blankCvDocument.header.name).toBe('')
-    expect(blankCvDocument.summary).toBe('')
+    expect(blankCvDocument.header.email).toBe('')
   })
 
   it('appends empty proficiencies, edits one, and removes it', () => {
@@ -117,14 +114,12 @@ describe('editDocument', () => {
       start: '',
       end: '',
       bullets: [],
-      technologies: '',
     })
     expect(twice.experience[0].bullets).not.toBe(twice.experience[1].bullets)
 
     let document = setRoleField(twice, 'a', 'role', 'Engineer')
     document = setRoleField(document, 'a', 'company', 'Northwind')
     document = setRoleField(document, 'a', 'location', 'Remote')
-    document = setRoleField(document, 'a', 'technologies', 'TypeScript')
     expect(document.experience[0]).toEqual({
       id: 'a',
       role: 'Engineer',
@@ -133,7 +128,6 @@ describe('editDocument', () => {
       start: '',
       end: '',
       bullets: [],
-      technologies: 'TypeScript',
     })
     expect(removeRole(document, 'a').experience.map((role) => role.id)).toEqual([
       'b',
@@ -145,11 +139,14 @@ describe('editDocument', () => {
       ...blankCvDocument,
       experience: [{ ...roleRow('job'), start: 'Sometime', end: 'Present' }],
     }
-    const dated = setRoleStart(document, 'job', 'Mar', '2024')
-    expect(dated.experience[0].start).toBe('Mar 2024')
+    const dated = setRoleStart(document, 'job', 'June', '2024')
+    expect(dated.experience[0].start).toBe('June 2024')
     expect(dated.experience[0].end).toBe('Present')
     expect(setRoleStart(document, 'job', 'Mar', '').experience[0].start).toBe('')
     expect(setRoleStart(document, 'job', '', '2024').experience[0].start).toBe(
+      '',
+    )
+    expect(setRoleStart(document, 'job', 'Jun', '2024').experience[0].start).toBe(
       '',
     )
     expect(document.experience[0].start).toBe('Sometime')
@@ -168,8 +165,8 @@ describe('editDocument', () => {
       'Present',
     )
 
-    const unchecked = setRoleEnd(document, 'job', false, 'Apr', '2021')
-    expect(unchecked.experience[0].end).toBe('Apr 2021')
+    const unchecked = setRoleEnd(document, 'job', false, 'Sept', '2021')
+    expect(unchecked.experience[0].end).toBe('Sept 2021')
     expect(unchecked.experience[0].start).toBe('Jan 2020')
     expect(setRoleEnd(document, 'job', false, 'Apr', '').experience[0].end).toBe(
       '',
@@ -226,56 +223,118 @@ describe('editDocument', () => {
     })
   })
 
-  it('appends education and stores years as plain text', () => {
+  it('appends an empty project and edits its fields and bullets', () => {
+    const once = appendProject(blankCvDocument, () => 'a')
+    const twice = appendProject(once, () => 'b')
+    expect(twice.projects[0]).toEqual({
+      id: 'a',
+      title: '',
+      url: '',
+      bullets: [],
+    })
+    expect(twice.projects[0].bullets).not.toBe(twice.projects[1].bullets)
+
+    let document = setProjectField(twice, 'a', 'title', 'Layout trials')
+    document = setProjectField(document, 'a', 'url', 'https://example.com')
+    expect(document.projects[0]).toEqual({
+      id: 'a',
+      title: 'Layout trials',
+      url: 'https://example.com',
+      bullets: [],
+    })
+
+    const bullets = ['a1', 'a2', 'a3']
+    const other = ['b1', 'b2']
+    const withBullets = {
+      ...blankCvDocument,
+      projects: [projectRow('a', bullets), projectRow('b', other)],
+    }
+    const appended = appendProjectBullet(withBullets, 'a')
+    expect(appended.projects[0].bullets).toEqual(['a1', 'a2', 'a3', ''])
+    expect(appended.projects[1]).toBe(withBullets.projects[1])
+
+    const removed = removeProjectBullet(withBullets, 'a', 1)
+    expect(removed.projects[0].bullets).toEqual(['a1', 'a3'])
+    expect(removed.projects[1]).toBe(withBullets.projects[1])
+    expect(withBullets.projects[0].bullets).toEqual(['a1', 'a2', 'a3'])
+
+    expectMove(bullets, (index, direction) => {
+      const moved = moveProjectBullet(withBullets, 'a', index, direction)
+      expect(moved.projects.map((project) => project.id)).toEqual(['a', 'b'])
+      expect(moved.projects[1]).toBe(withBullets.projects[1])
+      return moved.projects[0].bullets
+    })
+
+    expect(removeProject(document, 'a').projects.map((project) => project.id)).toEqual([
+      'b',
+    ])
+    expect(blankCvDocument.projects).toEqual([])
+  })
+
+  it('appends education with an empty graduation and stores its fields', () => {
     let document = appendEducation(blankCvDocument, () => 'school')
     expect(document.education).toEqual([
-      { id: 'school', credential: '', institution: '', start: '', end: '' },
+      { id: 'school', credential: '', institution: '', graduated: '' },
     ])
     document = setEducationField(document, 'school', 'credential', 'BSc')
     document = setEducationField(document, 'school', 'institution', 'Atelier')
-    document = setEducationField(document, 'school', 'start', '2016')
-    document = setEducationField(document, 'school', 'end', '2019')
+    document = setEducationField(
+      document,
+      'school',
+      'graduated',
+      composeGraduation('June', '2019'),
+    )
     expect(document.education[0]).toEqual({
       id: 'school',
       credential: 'BSc',
       institution: 'Atelier',
-      start: '2016',
-      end: '2019',
+      graduated: 'June 2019',
     })
-    expect(
-      setEducationField(document, 'school', 'start', 'Mar 2024').education[0]
-        .start,
-    ).toBe('Mar 2024')
     expect(removeEducation(document, 'school')).toEqual(blankCvDocument)
   })
 
-  it('appends an empty link and sets its label and URL', () => {
+  it('composes a graduation from a canonical month or a bare year', () => {
+    expect(composeGraduation('June', '2019')).toBe('June 2019')
+    expect(composeGraduation('July', '2019')).toBe('July 2019')
+    expect(composeGraduation('Sept', '2019')).toBe('Sept 2019')
+    expect(composeGraduation('', '2019')).toBe('2019')
+    expect(composeGraduation('', '0000')).toBe('0000')
+    expect(composeGraduation('June', '')).toBe('')
+    expect(composeGraduation('', '')).toBe('')
+    expect(composeGraduation('Jun', '2019')).toBe('')
+    expect(composeGraduation('Jul', '2019')).toBe('')
+    expect(composeGraduation('Sep', '2019')).toBe('')
+    expect(composeGraduation('Present', '2019')).toBe('')
+    expect(composeGraduation('June', '201')).toBe('')
+    expect(composeGraduation('June', '20190')).toBe('')
+    expect(composeGraduation('March', '2019')).toBe('')
+    expect(composeGraduation('', '201a')).toBe('')
+
+    expect(parseGraduation('June 2019')).toEqual({ month: 'June', year: '2019' })
+    expect(parseGraduation('July 2019')).toEqual({ month: 'July', year: '2019' })
+    expect(parseGraduation('Sept 2019')).toEqual({ month: 'Sept', year: '2019' })
+    expect(parseGraduation('Jun 2019')).toEqual({ month: 'June', year: '2019' })
+    expect(parseGraduation('2019')).toEqual({ month: '', year: '2019' })
+    expect(parseGraduation('')).toEqual({ month: '', year: '' })
+    expect(parseGraduation('Present')).toEqual({ month: '', year: '' })
+    expect(parseGraduation('Sometime')).toEqual({ month: '', year: '' })
+    expect(parseGraduation('June')).toEqual({ month: '', year: '' })
+
+    const mapped = parseGraduation('2019')
+    expect(composeGraduation(mapped.month, mapped.year)).toBe('2019')
+    const dated = parseGraduation('June 2019')
+    expect(composeGraduation(dated.month, dated.year)).toBe('June 2019')
+  })
+
+  it('appends an empty header link and sets its URL', () => {
     let document = appendLink(blankCvDocument, () => 'site')
-    expect(document.links).toEqual([{ id: 'site', label: '', url: '' }])
-    document = setLinkField(document, 'site', 'label', 'Portfolio')
-    document = setLinkField(document, 'site', 'url', 'https://example.com')
-    expect(document.links).toEqual([
-      { id: 'site', label: 'Portfolio', url: 'https://example.com' },
+    expect(document.header.links).toEqual([{ id: 'site', url: '' }])
+    document = setLinkUrl(document, 'site', 'https://example.com')
+    expect(document.header.links).toEqual([
+      { id: 'site', url: 'https://example.com' },
     ])
-    expect(removeLink(document, 'site').links).toEqual([])
-  })
-
-  it('appends, sets, and removes an expertise string', () => {
-    let document = appendExpertise(blankCvDocument)
-    expect(document.expertise).toEqual([''])
-    document = appendExpertise(document)
-    document = setExpertise(document, 0, 'Writing')
-    expect(document.expertise).toEqual(['Writing', ''])
-    expect(removeExpertise(document, 1).expertise).toEqual(['Writing'])
-    expect(blankCvDocument.expertise).toEqual([])
-  })
-
-  it('appends, sets, and removes a language string', () => {
-    let document = appendLanguage(blankCvDocument)
-    expect(document.languages).toEqual([''])
-    document = setLanguage(document, 0, 'French')
-    expect(document.languages).toEqual(['French'])
-    expect(removeLanguage(document, 0).languages).toEqual([])
+    expect(removeLink(document, 'site').header.links).toEqual([])
+    expect(blankCvDocument.header.links).toEqual([])
   })
 
   describe('move limits', () => {
@@ -308,11 +367,25 @@ describe('editDocument', () => {
       )
     })
 
+    it('keeps projects when the first moves up or the last moves down', () => {
+      const items = [
+        projectRow('a', ['a']),
+        projectRow('b', ['b']),
+        projectRow('c', ['c']),
+      ]
+      const document = { ...blankCvDocument, projects: items }
+      expectMove(
+        items,
+        (index, direction) =>
+          moveProject(document, items[index].id, direction).projects,
+      )
+    })
+
     it('keeps education when the first moves up or the last moves down', () => {
       const items = [
-        { id: 'a', credential: 'A', institution: 'A', start: '2016', end: '2019' },
-        { id: 'b', credential: 'B', institution: 'B', start: '2010', end: '2014' },
-        { id: 'c', credential: 'C', institution: 'C', start: '2001', end: '2005' },
+        { id: 'a', credential: 'A', institution: 'A', graduated: '2019' },
+        { id: 'b', credential: 'B', institution: 'B', graduated: 'July 2014' },
+        { id: 'c', credential: 'C', institution: 'C', graduated: '' },
       ]
       const document = { ...blankCvDocument, education: items }
       expectMove(
@@ -322,36 +395,20 @@ describe('editDocument', () => {
       )
     })
 
-    it('keeps links when the first moves up or the last moves down', () => {
+    it('keeps header links when the first moves up or the last moves down', () => {
       const items = [
-        { id: 'a', label: 'A', url: 'https://a.example' },
-        { id: 'b', label: 'B', url: 'https://b.example' },
-        { id: 'c', label: 'C', url: 'https://c.example' },
+        { id: 'a', url: 'https://a.example' },
+        { id: 'b', url: 'https://b.example' },
+        { id: 'c', url: 'https://c.example' },
       ]
-      const document = { ...blankCvDocument, links: items }
+      const document = {
+        ...blankCvDocument,
+        header: { ...blankCvDocument.header, links: items },
+      }
       expectMove(
         items,
         (index, direction) =>
-          moveLink(document, items[index].id, direction).links,
-      )
-    })
-
-    it('keeps expertise when the first moves up or the last moves down', () => {
-      const items = ['Design', 'Writing', 'Research']
-      const document = { ...blankCvDocument, expertise: items }
-      expectMove(
-        items,
-        (index, direction) =>
-          moveExpertise(document, index, direction).expertise,
-      )
-    })
-
-    it('keeps languages when the first moves up or the last moves down', () => {
-      const items = ['French', 'English', 'German']
-      const document = { ...blankCvDocument, languages: items }
-      expectMove(
-        items,
-        (index, direction) => moveLanguage(document, index, direction).languages,
+          moveLink(document, items[index].id, direction).header.links,
       )
     })
   })
@@ -365,14 +422,12 @@ describe('editDocument', () => {
     ).toEqual([])
     expect(removeRole(blankCvDocument, 'missing').experience).toEqual([])
     expect(moveRole(blankCvDocument, 'missing', 'down').experience).toEqual([])
+    expect(removeProject(blankCvDocument, 'missing').projects).toEqual([])
+    expect(moveProject(blankCvDocument, 'missing', 'up').projects).toEqual([])
     expect(removeEducation(blankCvDocument, 'missing').education).toEqual([])
     expect(moveEducation(blankCvDocument, 'missing', 'up').education).toEqual([])
-    expect(removeLink(blankCvDocument, 'missing').links).toEqual([])
-    expect(moveLink(blankCvDocument, 'missing', 'down').links).toEqual([])
-    expect(removeExpertise(blankCvDocument, 0).expertise).toEqual([])
-    expect(moveExpertise(blankCvDocument, 0, 'up').expertise).toEqual([])
-    expect(removeLanguage(blankCvDocument, 0).languages).toEqual([])
-    expect(moveLanguage(blankCvDocument, 0, 'down').languages).toEqual([])
+    expect(removeLink(blankCvDocument, 'missing').header.links).toEqual([])
+    expect(moveLink(blankCvDocument, 'missing', 'down').header.links).toEqual([])
 
     const withRole = appendRole(blankCvDocument, () => 'job')
     expect(removeBullet(withRole, 'job', 0).experience[0].bullets).toEqual([])
@@ -380,17 +435,31 @@ describe('editDocument', () => {
       [],
     )
     expect(appendBullet(withRole, 'job').experience[0].bullets).toEqual([''])
+
+    const withProject = appendProject(blankCvDocument, () => 'kit')
+    expect(
+      removeProjectBullet(withProject, 'kit', 0).projects[0].bullets,
+    ).toEqual([])
+    expect(
+      moveProjectBullet(withProject, 'kit', 0, 'up').projects[0].bullets,
+    ).toEqual([])
+    expect(appendProjectBullet(withProject, 'kit').projects[0].bullets).toEqual([
+      '',
+    ])
   })
 
   it('does not mutate the document it was given', () => {
     const input = structuredClone(sampleCvDocument)
     const snapshot = structuredClone(input)
     const header = input.header
+    const links = input.header.links
+    const link = input.header.links[0]
     const experience = input.experience
     const bullets = input.experience[0].bullets
     const proficiency = input.technicalProficiencies[0]
     const education = input.education[0]
-    const link = input.links[0]
+    const projects = input.projects
+    const projectBullets = input.projects[0].bullets
 
     const edited = appendBullet(input, 'northwind-studio')
     expect(edited).not.toBe(input)
@@ -399,7 +468,7 @@ describe('editDocument', () => {
     expect(moveRole(input, 'northwind-studio', 'up')).not.toBe(input)
 
     setHeaderField(input, 'name', 'Changed')
-    setSummary(input, 'Changed')
+    setHeaderField(input, 'email', 'Changed')
     appendProficiency(input, () => 'extra')
     removeProficiency(input, 'frontend')
     moveProficiency(input, 'frontend', 'down')
@@ -411,40 +480,40 @@ describe('editDocument', () => {
     setRoleField(input, 'northwind-studio', 'role', 'Changed')
     setRoleField(input, 'northwind-studio', 'company', 'Changed')
     setRoleField(input, 'northwind-studio', 'location', 'Changed')
-    setRoleField(input, 'northwind-studio', 'technologies', 'Changed')
     setRoleStart(input, 'northwind-studio', 'Jan', '2000')
     setRoleEnd(input, 'northwind-studio', true, 'Jan', '2000')
-    setRoleEnd(input, 'harbor-tools', false, 'Apr', '2021')
+    setRoleEnd(input, 'harbor-tools', false, 'Sept', '2021')
     appendBullet(input, 'northwind-studio')
     removeBullet(input, 'northwind-studio', 0)
     moveBullet(input, 'northwind-studio', 1, 'up')
+    appendProject(input, () => 'extra')
+    removeProject(input, 'layout-trials')
+    moveProject(input, 'layout-trials', 'down')
+    setProjectField(input, 'layout-trials', 'title', 'Changed')
+    setProjectField(input, 'layout-trials', 'url', 'https://changed.example')
+    appendProjectBullet(input, 'layout-trials')
+    removeProjectBullet(input, 'layout-trials', 0)
+    moveProjectBullet(input, 'layout-trials', 1, 'up')
     appendEducation(input, () => 'extra')
     removeEducation(input, 'atelier-lumiere')
     moveEducation(input, 'atelier-lumiere', 'down')
     setEducationField(input, 'atelier-lumiere', 'credential', 'Changed')
     setEducationField(input, 'atelier-lumiere', 'institution', 'Changed')
-    setEducationField(input, 'atelier-lumiere', 'start', '2000')
-    setEducationField(input, 'atelier-lumiere', 'end', '2004')
+    setEducationField(input, 'atelier-lumiere', 'graduated', '2004')
     appendLink(input, () => 'extra')
     removeLink(input, 'portfolio')
     moveLink(input, 'portfolio', 'up')
-    setLinkField(input, 'portfolio', 'label', 'Changed')
-    setLinkField(input, 'portfolio', 'url', 'https://changed.example')
-    appendExpertise(input)
-    removeExpertise(input, 0)
-    moveExpertise(input, 0, 'down')
-    setExpertise(input, 0, 'Changed')
-    appendLanguage(input)
-    removeLanguage(input, 0)
-    moveLanguage(input, 0, 'down')
-    setLanguage(input, 0, 'Changed')
+    setLinkUrl(input, 'portfolio', 'https://changed.example')
 
     expect(input).toEqual(snapshot)
     expect(input.header).toBe(header)
+    expect(input.header.links).toBe(links)
+    expect(input.header.links[0]).toBe(link)
     expect(input.experience).toBe(experience)
     expect(input.experience[0].bullets).toBe(bullets)
     expect(input.technicalProficiencies[0]).toBe(proficiency)
     expect(input.education[0]).toBe(education)
-    expect(input.links[0]).toBe(link)
+    expect(input.projects).toBe(projects)
+    expect(input.projects[0].bullets).toBe(projectBullets)
   })
 })

@@ -8,8 +8,8 @@
   render at 1280px: card width 440, field height 36.5, gaps 13.6).
 
   Two text tones in the form. Fields that sit directly in a card (Header,
-  Summary, bullets) use the ink. Fields inside nested entry cards use the
-  muted stone gray. Only weights 400 and 500 are used.
+  bullets) use the ink. Fields inside nested entry cards use the muted stone
+  gray. Only weights 400 and 500 are used.
 */
 
 :root {
@@ -595,6 +595,18 @@ body {
   color: var(--cv-muted);
 }
 
+/* Header: name, then email, then each URL row on its own line. */
+.editor-card-body > [data-field="name"],
+.editor-card-body > [data-field="email"],
+.editor-card-body > .editor-entry[data-field="url"] {
+  width: 100%;
+}
+
+.editor-entry[data-field="url"] {
+  width: 100%;
+  max-width: 100%;
+}
+
 /* ---------- Field groups: a real grid ---------- */
 
 .editor-field-group {
@@ -612,6 +624,30 @@ body {
 
 .editor-field-group--role-company > * {
   grid-column: span 2;
+}
+
+/* Project title and URL use the same two columns as role and company. */
+.editor-field-group:has(> [data-field="title"]):has(> [data-field="url"]) > [data-field="title"],
+.editor-field-group:has(> [data-field="title"]):has(> [data-field="url"]) > [data-field="url"],
+.editor-entry:has(> [data-field="title"]):has(> [data-field="url"]) > [data-field="title"],
+.editor-entry:has(> [data-field="title"]):has(> [data-field="url"]) > [data-field="url"] {
+  grid-column: span 2;
+}
+
+.editor-entry:has(> [data-field="title"]):has(> [data-field="url"]) {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  column-gap: 0.9rem;
+  align-items: end;
+}
+
+.editor-entry:has(> [data-field="title"]):has(> [data-field="url"]) > :not([data-field="title"]):not([data-field="url"]) {
+  grid-column: 1 / -1;
+}
+
+.editor-field-group > [data-field="name"],
+.editor-field-group > [data-field="email"] {
+  grid-column: 1 / -1;
 }
 
 .editor-field-group--location-start > [data-field="location"] {
@@ -635,10 +671,34 @@ body {
   grid-column: 3 / span 2;
 }
 
+/* Month and year fill the row as two columns. No empty Present cell. */
+.editor-field-group--graduated > [data-field="graduated-month"] {
+  grid-column: 1 / span 2;
+}
+
+.editor-field-group--graduated > [data-field="graduated-year"] {
+  grid-column: 3 / span 2;
+}
+
 /* Below roughly 24rem of column width the 4-column rhythm gets too tight. */
 @container (max-width: 24rem) {
   .editor-field-group--role-company > * {
     grid-column: 1 / -1;
+  }
+
+  .editor-field-group:has(> [data-field="title"]):has(> [data-field="url"]) > [data-field="title"],
+  .editor-field-group:has(> [data-field="title"]):has(> [data-field="url"]) > [data-field="url"],
+  .editor-entry:has(> [data-field="title"]):has(> [data-field="url"]) > [data-field="title"],
+  .editor-entry:has(> [data-field="title"]):has(> [data-field="url"]) > [data-field="url"] {
+    grid-column: 1 / -1;
+  }
+
+  .editor-field-group--graduated > [data-field="graduated-month"] {
+    grid-column: 1 / span 2;
+  }
+
+  .editor-field-group--graduated > [data-field="graduated-year"] {
+    grid-column: 3 / span 2;
   }
 
   .editor-field-group--location-start > [data-field="location"] {
@@ -662,9 +722,17 @@ body {
   .editor-field-group--halves > * {
     grid-column: 1 / -1;
   }
+
+  .editor-field-group--graduated > [data-field="graduated-month"] {
+    grid-column: 1 / span 2;
+  }
+
+  .editor-field-group--graduated > [data-field="graduated-year"] {
+    grid-column: 3 / span 2;
+  }
 }
 
-/* ---------- Inputs, textarea, selects ---------- */
+/* ---------- Inputs and selects ---------- */
 
 .editor-form
   :where(input:not([type="checkbox"]):not([type="radio"]), textarea, select) {
@@ -684,15 +752,6 @@ body {
   border: 1px solid var(--cv-line);
   border-radius: var(--cv-radius-field);
   text-overflow: ellipsis;
-}
-
-.editor-form textarea {
-  height: 5.66rem;
-  margin: 0 0 0.35rem;
-  padding: 0.6rem 0.67rem;
-  line-height: 1.5;
-  text-overflow: clip;
-  resize: vertical;
 }
 
 .editor-form select {
