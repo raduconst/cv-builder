@@ -12,6 +12,12 @@ import {
   serializeCv,
   type LoadedCv,
 } from './cv/persistence.ts'
+import {
+  sampleAllowedAfterClear,
+  sampleAllowedAfterLoad,
+  sampleAllowedAfterSave,
+  shownDocument,
+} from './cv/shownDocument.ts'
 import { CvEditor } from './editor/CvEditor.tsx'
 
 // The object URL has to outlive click(), or the browser can drop the save.
@@ -124,7 +130,11 @@ export default function App() {
   // flash blank and the preview delay does not rebuild an unchanged document.
   const [stored] = useState(readStoredCv)
   const [document, setDocument] = useState(stored.document)
+  // Stays the real document. The sample is chosen only for the viewer and export.
   const [previewDocument, setPreviewDocument] = useState(stored.document)
+  const [sampleAllowed, setSampleAllowed] = useState(
+    sampleAllowedAfterLoad(stored.matched),
+  )
   const [saveNotice, setSaveNotice] = useState<SaveNotice>(
     stored.matched ? 'hidden' : 'unsaved',
   )
@@ -181,16 +191,24 @@ export default function App() {
     setSaveNotice('unsaved')
   }
 
-  // Same element until the debounced document changes, so the viewer does not
-  // rebuild the PDF on each keystroke. The element holds a copy.
+  // Same element until the debounced document or sample permission changes,
+  // so the viewer does not rebuild the PDF on each keystroke. Clone first so
+  // the sample object is not mutated.
   const preview = useMemo(
-    () => <CvPdf document={structuredClone(previewDocument)} />,
-    [previewDocument],
+    () => (
+      <CvPdf
+        document={structuredClone(
+          shownDocument(previewDocument, sampleAllowed),
+        )}
+      />
+    ),
+    [previewDocument, sampleAllowed],
   )
 
   function onDocument(update: (current: CvDocument) => CvDocument) {
     const next = update(document)
     const wrote = persistCv(next)
+    setSampleAllowed((allowed) => sampleAllowedAfterSave(allowed, wrote))
     if (wrote) {
       setFailure(null)
       scheduleSavedNotice()
@@ -209,23 +227,27 @@ export default function App() {
 
   function onResetDialogClose(event: SyntheticEvent<HTMLDialogElement>) {
     if (event.currentTarget.returnValue !== RESET_CONFIRM) return
-    if (!removeStoredCv()) {
+    const cleared = removeStoredCv()
+    if (!cleared) {
       setFailure(CLEAR_FAILURE)
       return
     }
+    setSampleAllowed((allowed) => sampleAllowedAfterClear(allowed, cleared))
     clearSaveNoticeTimers()
     setSaveNotice('hidden')
     setDocument(blankCvDocument)
+    setPreviewDocument(blankCvDocument)
     setFailure(null)
     setEditorKey((key) => key + 1)
   }
 
   function exportJson() {
     try {
-      const blob = new Blob([serializeCv(document)], {
+      const chosen = structuredClone(shownDocument(document, sampleAllowed))
+      const blob = new Blob([serializeCv(chosen)], {
         type: 'application/json',
       })
-      savePdfFile(blob, jsonFileName(document.header.name))
+      savePdfFile(blob, jsonFileName(chosen.header.name))
     } catch (error: unknown) {
       console.error('Export JSON failed', { error })
       return
@@ -264,6 +286,7 @@ export default function App() {
       return
     }
     const wrote = persistCv(loaded.document)
+    setSampleAllowed((allowed) => sampleAllowedAfterSave(allowed, wrote))
     if (wrote) {
       setFailure(null)
       scheduleSavedNotice()
@@ -282,7 +305,7 @@ export default function App() {
     exportInFlight.current = true
     setExportBusy(true)
     try {
-      const clone = structuredClone(document)
+      const clone = structuredClone(shownDocument(document, sampleAllowed))
       const blob = await pdf(<CvPdf document={clone} />).toBlob()
       savePdfFile(blob, pdfFileName(clone.header.name))
     } catch (error: unknown) {

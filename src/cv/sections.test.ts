@@ -24,43 +24,43 @@ describe('cvSections', () => {
     expect(Object.keys(sample)).toEqual([...sectionNames])
     expect(presentSectionNames(sample)).toEqual([...sectionNames])
     expect(sample.header).toEqual({
-      name: 'Mara Ellison',
+      name: 'Elena Varga',
       contact: [
         {
-          text: 'mara.ellison@example.com',
-          href: 'mailto:mara.ellison@example.com',
+          text: 'elena.varga@example.com',
+          href: 'mailto:elena.varga@example.com',
         },
         { text: 'example.com', href: 'https://example.com/' },
-        { text: 'github.com/mara', href: 'https://github.com/mara' },
+        { text: 'github.com/elenavarga', href: 'https://github.com/elenavarga' },
       ],
     })
     expect(sample.skills).toEqual([
-      `Frontend: ${sampleCvDocument.technicalProficiencies[0].skills}`,
+      `Languages and tools: ${sampleCvDocument.technicalProficiencies[0].skills}`,
     ])
     expect(sample.experience).toEqual([
       {
-        headline: 'Product Engineer, Northwind Studio \u2013 Remote',
+        headline: 'Software Engineer, Northline \u2013 Remote',
         dates: 'June 2024',
         bullets: sampleCvDocument.experience[0].bullets,
       },
       {
-        headline: 'Support Engineer, Harbor Tools \u2013 Lyon',
+        headline: 'Software Engineer, Harbor Systems \u2013 Lyon',
         dates: 'Jan 2020 \u2013 Sept 2024',
         bullets: sampleCvDocument.experience[1].bullets,
       },
     ])
     expect(sample.projects).toEqual([
       {
-        title: 'Layout trials',
-        url: { text: 'example.com/layout', href: 'https://example.com/layout/' },
+        title: 'Job runner',
+        url: { text: 'example.com/jobs', href: 'https://example.com/jobs/' },
         bullets: sampleCvDocument.projects[0].bullets,
       },
     ])
     expect(sample.education).toEqual([
       {
-        institution: 'Atelier Lumière',
-        credential: 'BSc Interaction Design',
-        line: 'Atelier Lumière \u2013 BSc Interaction Design',
+        institution: 'University of Lyon',
+        credential: 'BSc Computer Science',
+        line: 'University of Lyon \u2013 BSc Computer Science',
         graduated: 'July 2019',
       },
     ])

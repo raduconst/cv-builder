@@ -1,66 +1,67 @@
 import type { CvDocument } from './document.ts'
 
-// Fixture for the PDF template. The published app still opens on blankCvDocument.
+// Fixture for the PDF template. The form still opens on the real document,
+// while the preview can show this fixture when that document has nothing visible.
 // Array order is the rendered order.
 export const sampleCvDocument: CvDocument = {
   header: {
-    name: 'Mara Ellison',
-    email: 'mara.ellison@example.com',
+    name: 'Elena Varga',
+    email: 'elena.varga@example.com',
     links: [
       { id: 'portfolio', url: 'https://example.com/' },
-      { id: 'github', url: 'github.com/mara' },
+      { id: 'github', url: 'github.com/elenavarga' },
     ],
   },
   technicalProficiencies: [
     {
-      id: 'frontend',
-      label: 'Frontend',
+      id: 'languages',
+      label: 'Languages and tools',
       skills:
-        'TypeScript, React, HTML, CSS, accessibility, design systems, component libraries, responsive layout, form validation, client state, browser testing, documentation, prototyping, interaction design, content hierarchy, release notes',
+        'TypeScript, JavaScript, React, Node.js, PostgreSQL, SQL, REST, Git, Docker, testing, CI, HTML, CSS, Linux, debugging, code review, API design',
     },
   ],
   experience: [
     {
-      id: 'northwind-studio',
-      role: 'Product Engineer',
-      company: 'Northwind Studio',
+      id: 'northline',
+      role: 'Software Engineer',
+      company: 'Northline',
       location: 'Remote',
       start: 'June 2024',
       end: '',
       bullets: [
-        'Built a component kit that design and engineering edit in the same repository.',
-        'Shortened layout trials by keeping the prototype next to the shipping UI.',
+        'Shipped a billing API in TypeScript that the web app and the admin tool both call.',
+        'Cut a slow report by moving the filter into PostgreSQL and covering it with a test.',
       ],
     },
     {
-      id: 'harbor-tools',
-      role: 'Support Engineer',
-      company: 'Harbor Tools',
+      id: 'harbor-systems',
+      role: 'Software Engineer',
+      company: 'Harbor Systems',
       location: 'Lyon',
       start: 'Jan 2020',
       end: 'Sept 2024',
       bullets: [
-        'Rewrote repeated support answers into short guidance inside the product.',
-        'Left incident notes so the next shift could see which checks had already failed.',
+        'Replaced a nightly script with a job that retries failed payments and records the last error.',
+        'Added request logs so the next on-call shift could see which deploy had broken checkout.',
       ],
     },
   ],
   projects: [
     {
-      id: 'layout-trials',
-      title: 'Layout trials',
-      url: 'https://example.com/layout/',
+      id: 'job-runner',
+      title: 'Job runner',
+      url: 'https://example.com/jobs/',
       bullets: [
-        'Kept the prototype next to the shipping UI so a trial could be compared in one place.',
-        'Left the trial notes in the same repository as the component kit.',
+        'A small queue that runs background work and shows the last failure next to the job.',
+        'Used for payment retries, with the source in the same repository as the API.',
       ],
     },
   ],
   education: [
     {
-      id: 'atelier-lumiere',
-      credential: 'BSc Interaction Design',
-      institution: 'Atelier Lumière',
+      id: 'lyon',
+      credential: 'BSc Computer Science',
+      institution: 'University of Lyon',
       graduated: 'July 2019',
     },
   ],
