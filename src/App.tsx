@@ -1,7 +1,8 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { ChangeEvent, SyntheticEvent } from 'react'
-import { PDFViewer, pdf } from '@react-pdf/renderer'
+import { pdf } from '@react-pdf/renderer'
 import { CvPdf } from './cv/CvPdf.tsx'
+import { PdfPreview } from './cv/PdfPreview.tsx'
 import { blankCvDocument, type CvDocument } from './cv/document.ts'
 import { pdfFileName } from './cv/pdfFilename.ts'
 import {
@@ -190,20 +191,6 @@ export default function App() {
     clearSaveNoticeTimers()
     setSaveNotice('unsaved')
   }
-
-  // Same element until the debounced document or sample permission changes,
-  // so the viewer does not rebuild the PDF on each keystroke. Clone first so
-  // the sample object is not mutated.
-  const preview = useMemo(
-    () => (
-      <CvPdf
-        document={structuredClone(
-          shownDocument(previewDocument, sampleAllowed),
-        )}
-      />
-    ),
-    [previewDocument, sampleAllowed],
-  )
 
   function onDocument(update: (current: CvDocument) => CvDocument) {
     const next = update(document)
@@ -423,9 +410,9 @@ export default function App() {
           <div className="cv-frame-outer">
             <div className="cv-frame-inner">
               <div className="cv-preview-sheet">
-                <PDFViewer className="cv-viewer" showToolbar={false} width="100%">
-                  {preview}
-                </PDFViewer>
+                <PdfPreview
+                  document={shownDocument(previewDocument, sampleAllowed)}
+                />
               </div>
             </div>
           </div>

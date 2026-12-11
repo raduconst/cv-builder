@@ -491,21 +491,18 @@ body {
   border-radius: 3px;
 }
 
-/*
-  The browser PDF view paints a dark gutter (8px) around the page. The
-  viewer is made 8px larger on each side and the sheet clips that gutter,
-  so the page itself fills the sheet at any width.
-*/
-.cv-viewer {
-  position: absolute;
-  top: -8px;
-  left: -8px;
-  display: block;
-  width: calc(100% + 16px);
-  height: calc(100% + 16px);
-  max-width: none;
-  border: 0;
+.cv-preview-pages {
+  width: 100%;
+  height: 100%;
+  overflow: auto;
   background: var(--cv-paper);
+}
+
+.cv-preview-page {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #fff;
 }
 
 .cv-preview-sheet:focus-within {
