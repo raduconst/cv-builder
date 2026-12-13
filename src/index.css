@@ -170,6 +170,7 @@ body {
 
 .cv-reset,
 .cv-json,
+.cv-match-toggle,
 .cv-export {
   appearance: none;
   display: inline-flex;
@@ -191,14 +192,21 @@ body {
 }
 
 .cv-reset:hover:not(:disabled),
-.cv-json:hover:not(:disabled) {
+.cv-json:hover:not(:disabled),
+.cv-match-toggle:hover:not(:disabled) {
   color: var(--cv-ink);
   background: #faf9f8;
 }
 
 .cv-reset:active:not(:disabled),
-.cv-json:active:not(:disabled) {
+.cv-json:active:not(:disabled),
+.cv-match-toggle:active:not(:disabled),
+.cv-match-toggle[aria-expanded="true"] {
   background: #f5f4f2;
+}
+
+.cv-match-toggle[aria-expanded="true"] {
+  color: var(--cv-ink);
 }
 
 .cv-export {
@@ -1064,6 +1072,9 @@ body {
 .editor-form :is(input, textarea, select, button):focus-visible,
 .cv-reset:focus-visible,
 .cv-json:focus-visible,
+.cv-match-toggle:focus-visible,
+.cv-match-check:focus-visible,
+.cv-match-input:focus-visible,
 .cv-export:focus-visible,
 .cv-dialog:focus-visible,
 .cv-dialog-cancel:focus-visible,
@@ -1082,6 +1093,8 @@ body {
   .editor-form :where(input, textarea, select),
   .cv-reset,
   .cv-json,
+  .cv-match-toggle,
+  .cv-match-check,
   .cv-dialog-cancel,
   .cv-dialog-confirm {
     transition:
@@ -1089,4 +1102,167 @@ body {
       border-color 120ms ease,
       color 120ms ease;
   }
+}
+
+/* ---------- Job match panel ---------- */
+
+.cv-match {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 0;
+  margin-bottom: var(--cv-gap);
+  padding: var(--cv-pad);
+  background: var(--cv-paper);
+  border: 1px solid var(--cv-line);
+  border-radius: var(--cv-radius-card);
+}
+
+.cv-match[hidden] {
+  display: none;
+}
+
+.cv-match-label {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--cv-ink);
+}
+
+.cv-match-input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 9rem;
+  min-height: 5rem;
+  margin: 0;
+  padding: 0.6rem 0.67rem;
+  font: inherit;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--cv-ink);
+  resize: vertical;
+  background-color: var(--cv-fill);
+  border: 1px solid var(--cv-line);
+  border-radius: var(--cv-radius-field);
+}
+
+.cv-match-input::placeholder {
+  color: var(--cv-faint);
+  opacity: 1;
+}
+
+.cv-match-input:focus-visible {
+  border-color: var(--cv-ink);
+}
+
+.cv-match-note {
+  margin: 0;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: var(--cv-muted);
+}
+
+.cv-match-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.cv-match-check {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 1.75rem;
+  margin: 0;
+  padding: 0 0.95rem;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1;
+  color: #fff;
+  cursor: pointer;
+  background: var(--cv-ink);
+  border: 0;
+  border-radius: 0.5rem;
+}
+
+.cv-match-check:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.cv-match-check[aria-busy="true"] {
+  cursor: progress;
+  opacity: 1;
+}
+
+.cv-match-output:empty {
+  display: none;
+}
+
+.cv-match-error {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--cv-danger);
+}
+
+.cv-match-result {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--cv-line);
+}
+
+.cv-match-score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem;
+  margin: 0;
+}
+
+.cv-match-score-number {
+  font-size: 1.75rem;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.cv-match-score-max,
+.cv-match-score-label {
+  font-size: 0.78rem;
+  color: var(--cv-muted);
+}
+
+.cv-match-score-label {
+  margin-left: 0.4rem;
+  color: var(--cv-text-soft);
+}
+
+.cv-match-summary {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--cv-text-soft);
+  overflow-wrap: anywhere;
+}
+
+.cv-match-group-title {
+  margin: 0 0 0.3rem;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--cv-ink);
+}
+
+.cv-match-list {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--cv-text-soft);
+  overflow-wrap: anywhere;
+}
+
+.cv-match-list li + li {
+  margin-top: 0.25rem;
 }

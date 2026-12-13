@@ -17,7 +17,7 @@ A new visitor can fill in a CV, see it, download the PDF, reload the site, and f
 ## Agreed decisions
 
 - The first version keeps the layout of the example PDF. That PDF is an example of the layout, not content to seed.
-- This is a public app. There are no accounts and no backend. Each CV stays in the visitor's browser.
+- This is a public app. There are no accounts. Each CV stays in the visitor's browser. The one exception is the Job match toggle: it sends the CV text and a pasted job listing to a small serverless function (`api/job-match.ts`) that holds the OpenAI key and calls OpenAI. Nothing is stored, and the UI says what is sent.
 - The published app opens blank.
 - There is one Experience section. There is no separate Additional Experience list and no secondary-role flag.
 - Sections in this version: header (name, title, location, email, phone), summary (one paragraph), technical proficiencies (repeatable groups: label + one skills string), experience (role, company, location, start, end or Present, bullets, technologies line), education (credential, institution, start year, end year), links (repeatable label + URL, their own section, labels clickable), expertise (short labels), languages (a simple list).
@@ -69,7 +69,7 @@ Step 2 needs the types from step 1. Step 3 needs the PDF from step 2. Step 4 nee
 
 ## Out of this version
 
-Accounts, backend, shareable links, volunteering, certifications, a second experience list, a secondary-role flag, seeding the published app from the example PDF, a print dialog, and a second HTML layout of the CV page.
+Accounts, any backend beyond the job-match function, shareable links, volunteering, certifications, a second experience list, a secondary-role flag, seeding the published app from the example PDF, a print dialog, and a second HTML layout of the CV page.
 
 ## How to keep this file current
 

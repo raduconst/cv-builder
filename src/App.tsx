@@ -20,6 +20,7 @@ import {
   shownDocument,
 } from './cv/shownDocument.ts'
 import { CvEditor } from './editor/CvEditor.tsx'
+import { JobMatchPanel } from './jobMatch/JobMatchPanel.tsx'
 
 // The object URL has to outlive click(), or the browser can drop the save.
 const PDF_URL_REVOKE_DELAY_MS = 1000
@@ -148,6 +149,8 @@ export default function App() {
   const resetDialogRef = useRef<HTMLDialogElement>(null)
   const importInputRef = useRef<HTMLInputElement>(null)
   const resetFormId = useId()
+  const matchPanelId = useId()
+  const [matchOpen, setMatchOpen] = useState(false)
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -326,6 +329,17 @@ export default function App() {
             ) : null}
             {saveNotice === 'unsaved' ? 'Not saved' : null}
           </span>
+          <button
+            type="button"
+            className="cv-match-toggle"
+            aria-expanded={matchOpen}
+            aria-controls={matchPanelId}
+            onClick={() => {
+              setMatchOpen((open) => !open)
+            }}
+          >
+            Job match
+          </button>
           <button type="button" className="cv-reset" onClick={openResetDialog}>
             Reset
           </button>
@@ -364,6 +378,11 @@ export default function App() {
       <main className="cv-page editor-shell">
         <div className="cv-left-panel">
           <div className="cv-editor-column">
+            <JobMatchPanel
+              id={matchPanelId}
+              open={matchOpen}
+              document={document}
+            />
             <CvEditor
               key={editorKey}
               document={document}
