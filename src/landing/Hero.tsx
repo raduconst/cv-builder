@@ -18,7 +18,10 @@ export function Hero() {
     <section id="overview" className="landing-hero">
       <div className="landing-inset landing-hero-grid">
         <div className="landing-copy">
-          <p className="landing-pill">Free to use · No sign-up</p>
+          <p className="landing-pill">
+            <span className="landing-pill-dot" aria-hidden="true" />
+            Free to use · No sign-up
+          </p>
           <h1>A calmer way to build your CV.</h1>
           <p className="landing-lead">
             Fill in simple fields on the left, watch a clean, recruiter-ready
@@ -35,11 +38,23 @@ export function Hero() {
           </div>
           <p className="landing-trust">
             <span className="landing-faces" aria-hidden="true">
-              <span />
-              <span />
-              <span />
+              <svg viewBox="0 0 32 32">
+                <circle cx="16" cy="16" r="16" fill="#d4694a" />
+                <circle cx="16" cy="13" r="5.2" fill="#f3d2c4" />
+                <path d="M6.5 28.5c1.2-6 4.6-8.4 9.5-8.4s8.3 2.4 9.5 8.4" fill="#f3d2c4" />
+              </svg>
+              <svg viewBox="0 0 32 32">
+                <circle cx="16" cy="16" r="16" fill="#3d6fbf" />
+                <circle cx="16" cy="13" r="5.2" fill="#f0c7a8" />
+                <path d="M6.5 28.5c1.2-6 4.6-8.4 9.5-8.4s8.3 2.4 9.5 8.4" fill="#f0c7a8" />
+              </svg>
+              <svg viewBox="0 0 32 32">
+                <circle cx="16" cy="16" r="16" fill="#1f8a70" />
+                <circle cx="16" cy="13" r="5.2" fill="#e6b39a" />
+                <path d="M6.5 28.5c1.2-6 4.6-8.4 9.5-8.4s8.3 2.4 9.5 8.4" fill="#e6b39a" />
+              </svg>
             </span>
-            Trusted by 12,000+ job seekers
+            Trusted by <strong>12,000+</strong> job seekers
           </p>
         </div>
         <div className="landing-stage" aria-hidden="true">

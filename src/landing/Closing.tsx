@@ -20,7 +20,7 @@ export function Closing() {
         <div className="landing-panel">
           <h2>Your next role starts with a better CV.</h2>
           <p className="landing-panel-lead">
-            It takes about ten minutes. Start now; your progress is saved
+            It takes about ten minutes. Start now, your progress is saved
             automatically.
           </p>
           <a className="landing-button landing-button-light" href="/builder">

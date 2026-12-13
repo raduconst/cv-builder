@@ -35,28 +35,20 @@ export function Features() {
           </article>
           <article className="landing-card">
             <svg className="landing-icon" viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                d="m12 3.4 8.2 4.3L12 12 3.8 7.7 12 3.4Z"
+              <circle
+                cx="12"
+                cy="8"
+                r="3.1"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="1.6"
-                strokeLinejoin="round"
               />
               <path
-                d="m4.2 12 7.8 4.1L19.8 12"
+                d="M5.4 18.8c.7-3.3 3.1-5 6.6-5s5.9 1.7 6.6 5"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="1.6"
                 strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <path
-                d="m4.2 16 7.8 4.1 7.8-4.1"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.6"
-                strokeLinecap="round"
-                strokeLinejoin="round"
               />
             </svg>
             <h3>Flexible sections</h3>
