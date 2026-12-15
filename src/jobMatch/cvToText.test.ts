@@ -5,9 +5,12 @@ import { cvToText } from './cvToText.ts'
 const filled: CvDocument = {
   header: {
     name: 'Ada Lovelace',
+    title: 'Engineer',
+    location: 'London',
     email: 'ada@example.com',
-    links: [{ id: 'l1', url: 'https://github.com/ada' }],
+    phone: '+44 20 0000 0000',
   },
+  summary: 'Writes programs for engines.',
   technicalProficiencies: [
     { id: 's1', label: 'Languages', skills: 'TypeScript, Python' },
     { id: 's2', label: '', skills: '' },
@@ -21,14 +24,21 @@ const filled: CvDocument = {
       start: 'Jan 2020',
       end: 'Present',
       bullets: ['Built things', '  ', 'Shipped more'],
+      technologies: 'Punch cards',
     },
   ],
-  projects: [
-    { id: 'p1', title: 'Notes', url: 'https://notes.dev', bullets: ['A tool'] },
-  ],
   education: [
-    { id: 'd1', credential: 'BSc Math', institution: 'UCL', graduated: '2018' },
+    {
+      id: 'd1',
+      credential: 'BSc Math',
+      institution: 'UCL',
+      start: '2015',
+      end: '2018',
+    },
   ],
+  links: [{ id: 'l1', label: 'GitHub', url: 'https://github.com/ada' }],
+  expertise: ['Algorithms', ' '],
+  languages: ['English', 'French'],
 }
 
 describe('cvToText', () => {
@@ -39,18 +49,24 @@ describe('cvToText', () => {
   it('includes every section with its content', () => {
     const text = cvToText(filled)
     expect(text).toContain('Name: Ada Lovelace')
-    expect(text).toContain('Links: https://github.com/ada')
+    expect(text).toContain('Title: Engineer')
+    expect(text).toContain('SUMMARY\nWrites programs for engines.')
     expect(text).toContain('Languages: TypeScript, Python')
     expect(text).toContain(
       'Engineer at Analytical Engines | London | Jan 2020 to Present',
     )
     expect(text).toContain('- Built things\n- Shipped more')
-    expect(text).toContain('Notes | https://notes.dev\n- A tool')
-    expect(text).toContain('BSc Math at UCL | 2018')
+    expect(text).toContain('Technologies: Punch cards')
+    expect(text).toContain('BSc Math at UCL | 2015 to 2018')
+    expect(text).toContain('GitHub: https://github.com/ada')
+    expect(text).toContain('EXPERTISE\nAlgorithms')
+    expect(text).toContain('LANGUAGES\nEnglish, French')
   })
 
-  it('leaves the email out', () => {
-    expect(cvToText(filled)).not.toContain('ada@example.com')
+  it('leaves the email and phone out', () => {
+    const text = cvToText(filled)
+    expect(text).not.toContain('ada@example.com')
+    expect(text).not.toContain('+44')
   })
 
   it('skips empty entries and empty bullets', () => {
@@ -60,8 +76,8 @@ describe('cvToText', () => {
   })
 
   it('omits a section that has no content', () => {
-    const text = cvToText({ ...filled, projects: [] })
-    expect(text).not.toContain('PROJECTS')
+    const text = cvToText({ ...filled, languages: [] })
+    expect(text).not.toContain('LANGUAGES')
     expect(text).toContain('EDUCATION')
   })
 })

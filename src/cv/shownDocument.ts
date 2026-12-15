@@ -15,13 +15,8 @@ export function shownDocument(
 }
 
 function nothingVisible(document: CvDocument): boolean {
-  const sections = cvSections(document)
-  return (
-    sections.header === null &&
-    sections.skills === null &&
-    sections.experience === null &&
-    sections.projects === null &&
-    sections.education === null
+  return Object.values(cvSections(document)).every(
+    (section) => section === null,
   )
 }
 

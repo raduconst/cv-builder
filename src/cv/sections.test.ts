@@ -1,336 +1,146 @@
 import { describe, expect, it } from '@jest/globals'
-import { blankCvDocument } from './document.ts'
+import { blankCvDocument, type CvDocument, type ExperienceRole } from './document.ts'
 import { sampleCvDocument } from './sampleDocument.ts'
 import { cvSections } from './sections.ts'
 
-const sectionNames = [
-  'header',
-  'skills',
-  'experience',
-  'projects',
-  'education',
-] as const
-
-function presentSectionNames(
-  sections: ReturnType<typeof cvSections>,
-): string[] {
-  return sectionNames.filter((name) => sections[name] != null)
+function role(overrides: Partial<ExperienceRole>): ExperienceRole {
+  return {
+    id: 'role',
+    role: '',
+    company: '',
+    location: '',
+    start: '',
+    end: '',
+    bullets: [],
+    technologies: '',
+    ...overrides,
+  }
 }
 
 describe('cvSections', () => {
-  it('keeps the sample sections in order', () => {
-    const sample = cvSections(sampleCvDocument)
-
-    expect(Object.keys(sample)).toEqual([...sectionNames])
-    expect(presentSectionNames(sample)).toEqual([...sectionNames])
-    expect(sample.header).toEqual({
+  it('builds every sample section in the order of the design', () => {
+    const sections = cvSections(sampleCvDocument)
+    expect(Object.keys(sections)).toEqual([
+      'header',
+      'summary',
+      'technicalProficiencies',
+      'experience',
+      'education',
+      'links',
+      'expertise',
+      'languages',
+    ])
+    expect(sections.header).toEqual({
       name: 'Elena Varga',
+      title: 'Software Engineer',
       contact: [
+        { kind: 'location', text: 'Lyon, France', href: null },
         {
+          kind: 'email',
           text: 'elena.varga@example.com',
           href: 'mailto:elena.varga@example.com',
         },
-        { text: 'example.com', href: 'https://example.com/' },
-        { text: 'github.com/elenavarga', href: 'https://github.com/elenavarga' },
+        { kind: 'phone', text: '+33 1 09 00 00 00', href: null },
       ],
     })
-    expect(sample.skills).toEqual([
-      `Languages and tools: ${sampleCvDocument.technicalProficiencies[0].skills}`,
-    ])
-    expect(sample.experience).toEqual([
+    expect(sections.experience?.[0]).toEqual({
+      headline: 'Software Engineer · Northline',
+      location: 'Remote',
+      dates: 'June 2024 – Present',
+      bullets: sampleCvDocument.experience[0].bullets,
+      technologies: 'TypeScript, Node.js, PostgreSQL',
+    })
+    expect(sections.education).toEqual([
       {
-        headline: 'Software Engineer, Northline \u2013 Remote',
-        dates: 'June 2024',
-        bullets: sampleCvDocument.experience[0].bullets,
-      },
-      {
-        headline: 'Software Engineer, Harbor Systems \u2013 Lyon',
-        dates: 'Jan 2020 \u2013 Sept 2024',
-        bullets: sampleCvDocument.experience[1].bullets,
-      },
-    ])
-    expect(sample.projects).toEqual([
-      {
-        title: 'Job runner',
-        url: { text: 'example.com/jobs', href: 'https://example.com/jobs/' },
-        bullets: sampleCvDocument.projects[0].bullets,
-      },
-    ])
-    expect(sample.education).toEqual([
-      {
-        institution: 'University of Lyon',
         credential: 'BSc Computer Science',
-        line: 'University of Lyon \u2013 BSc Computer Science',
-        graduated: 'July 2019',
+        rest: 'University of Lyon · 2016–2019',
       },
     ])
-    expect(sampleCvDocument.header.links[0].url).toBe('https://example.com/')
-    expect(sampleCvDocument).not.toEqual(blankCvDocument)
+    expect(sections.expertise).toEqual(sampleCvDocument.expertise)
+    expect(sections.languages).toEqual(sampleCvDocument.languages)
   })
 
   it('builds a headline from the parts that exist and keeps Present', () => {
     const sections = cvSections({
       ...blankCvDocument,
       experience: [
-        {
-          id: 'both',
-          role: 'Designer',
-          company: 'Studio',
-          location: 'London',
-          start: 'Jun 2021',
-          end: 'Present',
-          bullets: ['Shipped Sep 2021'],
-        },
-        {
-          id: 'role-company',
-          role: 'Designer',
-          company: 'Studio',
-          location: '',
-          start: '',
-          end: '',
-          bullets: [],
-        },
-        {
-          id: 'role-city',
-          role: 'Designer',
-          company: ' ',
-          location: 'London',
-          start: 'Mar 2020',
-          end: ' ',
-          bullets: [],
-        },
-        {
-          id: 'company-city',
-          role: '',
-          company: 'Studio',
-          location: 'London',
-          start: '',
-          end: 'Jul 2020',
-          bullets: [],
-        },
-        {
-          id: 'city',
-          role: ' ',
-          company: '',
-          location: 'London',
-          start: '',
-          end: '',
-          bullets: [],
-        },
+        role({ id: 'a', company: 'Northwind', start: 'Jun 2021', end: 'Present' }),
+        role({ id: 'b', role: 'Designer', end: 'Sep 2020' }),
       ],
     })
-
     expect(sections.experience).toEqual([
       {
-        headline: 'Designer, Studio \u2013 London',
-        dates: 'June 2021 \u2013 Present',
-        bullets: ['Shipped Sep 2021'],
+        headline: 'Northwind',
+        location: null,
+        dates: 'June 2021 – Present',
+        bullets: [],
+        technologies: null,
       },
       {
-        headline: 'Designer, Studio',
-        dates: null,
+        headline: 'Designer',
+        location: null,
+        dates: 'Sept 2020',
         bullets: [],
-      },
-      {
-        headline: 'Designer \u2013 London',
-        dates: 'Mar 2020',
-        bullets: [],
-      },
-      {
-        headline: 'Studio \u2013 London',
-        dates: 'July 2020',
-        bullets: [],
-      },
-      {
-        headline: 'London',
-        dates: null,
-        bullets: [],
+        technologies: null,
       },
     ])
   })
 
-  it('shows a skill line with a missing side omitted', () => {
+  it('shows a proficiency line with a missing side omitted', () => {
     const sections = cvSections({
       ...blankCvDocument,
       technicalProficiencies: [
-        { id: 'both', label: 'Frontend', skills: 'TypeScript' },
-        { id: 'label', label: 'Backend', skills: ' ' },
-        { id: 'skills', label: '', skills: 'Go' },
-        { id: 'empty', label: ' ', skills: '' },
+        { id: 'a', label: 'Design', skills: 'Figma' },
+        { id: 'b', label: '', skills: 'React' },
+        { id: 'c', label: 'Tools', skills: ' ' },
       ],
     })
-
-    expect(sections.skills).toEqual(['Frontend: TypeScript', 'Backend', 'Go'])
-  })
-
-  it('formats header links and project URLs without rewriting the stored URL', () => {
-    const document = {
-      ...blankCvDocument,
-      header: {
-        name: 'Ada',
-        email: '  ada@example.com  ',
-        links: [
-          { id: 'https', url: '  https://example.com/a/  ' },
-          { id: 'blank', url: '   ' },
-          { id: 'http', url: 'http://example.com/path/' },
-          { id: 'plain', url: 'github.com/ada/' },
-          { id: 'slashes', url: 'https://example.com/a//' },
-          { id: 'scheme', url: 'https://' },
-        ],
-      },
-      projects: [
-        {
-          id: 'kit',
-          title: 'Kit',
-          url: 'http://example.com/kit/',
-          bullets: [],
-        },
-        {
-          id: 'notes',
-          title: ' ',
-          url: 'notes.example/post/',
-          bullets: [' '],
-        },
-      ],
-    }
-    const sections = cvSections(document)
-
-    expect(sections.header).toEqual({
-      name: 'Ada',
-      contact: [
-        { text: 'ada@example.com', href: 'mailto:ada@example.com' },
-        { text: 'example.com/a', href: 'https://example.com/a/' },
-        { text: 'example.com/path', href: 'http://example.com/path/' },
-        { text: 'github.com/ada', href: 'https://github.com/ada/' },
-        { text: 'example.com/a/', href: 'https://example.com/a//' },
-      ],
-    })
-    expect(sections.projects).toEqual([
-      {
-        title: 'Kit',
-        url: { text: 'example.com/kit', href: 'http://example.com/kit/' },
-        bullets: [],
-      },
-      {
-        title: null,
-        url: { text: 'notes.example/post', href: 'https://notes.example/post/' },
-        bullets: [],
-      },
+    expect(sections.technicalProficiencies).toEqual([
+      'Design: Figma',
+      'React',
+      'Tools',
     ])
-    expect(document.header.links[0].url).toBe('  https://example.com/a/  ')
-    expect(document.projects[0].url).toBe('http://example.com/kit/')
   })
 
-  it('prints education with a missing side omitted and keeps a bare year', () => {
+  it('shows a link by its address and falls back to the label', () => {
+    const links: CvDocument['links'] = [
+      { id: 'a', label: 'Portfolio', url: 'https://rhodes.design/' },
+      { id: 'b', label: '', url: 'github.com/rhodes' },
+      { id: 'c', label: 'Notes', url: '' },
+      { id: 'd', label: '', url: 'https://' },
+    ]
+    const sections = cvSections({ ...blankCvDocument, links })
+    expect(sections.links).toEqual([
+      { text: 'rhodes.design', href: 'https://rhodes.design/' },
+      { text: 'github.com/rhodes', href: 'https://github.com/rhodes' },
+      { text: 'Notes', href: null },
+    ])
+    expect(links[0].url).toBe('https://rhodes.design/')
+  })
+
+  it('prints education with a missing side omitted', () => {
     const sections = cvSections({
       ...blankCvDocument,
       education: [
-        {
-          id: 'both',
-          institution: 'Atelier',
-          credential: 'BSc',
-          graduated: 'Jun 2019',
-        },
-        {
-          id: 'school',
-          institution: 'Atelier',
-          credential: ' ',
-          graduated: '2019',
-        },
-        {
-          id: 'credential',
-          institution: '',
-          credential: 'BSc',
-          graduated: '  July 2019  ',
-        },
-        {
-          id: 'year',
-          institution: ' ',
-          credential: '',
-          graduated: ' 2018 ',
-        },
+        { id: 'a', credential: 'BA Design', institution: '', start: '', end: '2015' },
+        { id: 'b', credential: '', institution: 'Porto', start: '2012', end: '' },
       ],
     })
-
     expect(sections.education).toEqual([
-      {
-        institution: 'Atelier',
-        credential: 'BSc',
-        line: 'Atelier \u2013 BSc',
-        graduated: 'June 2019',
-      },
-      {
-        institution: 'Atelier',
-        credential: null,
-        line: 'Atelier',
-        graduated: '2019',
-      },
-      {
-        institution: null,
-        credential: 'BSc',
-        line: 'BSc',
-        graduated: 'July 2019',
-      },
-      {
-        institution: null,
-        credential: null,
-        line: null,
-        graduated: '2018',
-      },
+      { credential: 'BA Design', rest: '2015' },
+      { credential: null, rest: 'Porto · 2012' },
     ])
-  })
-
-  it('drops a project when the title, URL, and bullets are empty', () => {
-    const sections = cvSections({
-      ...blankCvDocument,
-      projects: [
-        { id: 'empty', title: ' ', url: ' / ', bullets: [' '] },
-        { id: 'bullet', title: '', url: '', bullets: ['Shipped it'] },
-      ],
-    })
-
-    expect(sections.projects).toEqual([
-      { title: null, url: null, bullets: ['Shipped it'] },
-    ])
-  })
-
-  it('drops only projects when that list is empty', () => {
-    const sections = cvSections({ ...sampleCvDocument, projects: [] })
-
-    expect(presentSectionNames(sections)).toEqual(
-      sectionNames.filter((name) => name !== 'projects'),
-    )
   })
 
   it('drops every section when nothing visible is stored', () => {
-    expect(presentSectionNames(cvSections(blankCvDocument))).toEqual([])
-    expect(Object.keys(cvSections(blankCvDocument))).toEqual([...sectionNames])
-    expect(
-      presentSectionNames(
-        cvSections({
-          header: {
-            name: ' ',
-            email: '\n',
-            links: [{ id: 'a', url: '  ' }],
-          },
-          technicalProficiencies: [{ id: 'p', label: ' ', skills: ' ' }],
-          experience: [
-            {
-              id: 'e',
-              role: ' ',
-              company: ' ',
-              location: ' ',
-              start: ' ',
-              end: ' ',
-              bullets: [' '],
-            },
-          ],
-          projects: [{ id: 'j', title: ' ', url: 'https://', bullets: [' '] }],
-          education: [
-            { id: 'd', credential: ' ', institution: ' ', graduated: ' ' },
-          ],
-        }),
-      ),
-    ).toEqual([])
+    const sections = cvSections({
+      ...blankCvDocument,
+      summary: ' ',
+      experience: [role({ bullets: [' '] })],
+      expertise: [''],
+    })
+    expect(Object.values(sections).every((section) => section === null)).toBe(
+      true,
+    )
   })
 })

@@ -8,8 +8,8 @@
   render at 1280px: card width 440, field height 36.5, gaps 13.6).
 
   Two text tones in the form. Fields that sit directly in a card (Header,
-  bullets) use the ink. Fields inside nested entry cards use the muted stone
-  gray. Only weights 400 and 500 are used.
+  Summary, bullets) use the ink. Fields inside nested entry cards use the
+  muted stone gray. Only weights 400 and 500 are used.
 */
 
 :root {
@@ -23,8 +23,6 @@
   --cv-fill: #fafaf9;
   --cv-paper: #ffffff;
   --cv-panel: #edebeb;
-  --cv-frame-outer: #d8d5d5;
-  --cv-frame-inner: #c5c1c1;
   --cv-danger: #e11d48;
   --cv-ok: #10b981;
   --cv-radius-card: 1.125rem;
@@ -102,9 +100,6 @@ body {
   flex: 0 0 auto;
   width: 1.56rem;
   height: 1.56rem;
-  font-size: 0.8125rem;
-  font-weight: 500;
-  line-height: 1;
   color: #fff;
   background: var(--cv-ink);
   border-radius: 0.45rem;
@@ -441,15 +436,15 @@ body {
     overscroll-behavior: contain;
 
     /*
-      Keep the whole A4 sheet in view: the frame is 1.382 times as tall as it
+      Keep the whole A4 sheet in view: the sheet is 1.414 times as tall as it
       is wide, and the panel adds 3.6rem of vertical padding. It never gets
       narrower than 20rem; below that the panel scrolls.
     */
-    --cv-frame-max: max(20rem, calc((100vh - 3.6rem) / 1.382));
+    --cv-frame-max: max(20rem, calc((100vh - 3.6rem) / 1.414));
   }
 }
 
-/* ---------- Preview: pill, two frame bands, sheet ---------- */
+/* ---------- Preview: pill, sheet ---------- */
 
 .cv-live-preview {
   position: absolute;
@@ -471,23 +466,9 @@ body {
   user-select: none;
 }
 
-/*
-  Band sizes are fractions of the frame width (--cv-fw), so they follow it.
-  The bands sit lower than they sit high, as in the reference.
-*/
-.cv-frame-outer {
-  --cv-fw: min(100cqi, var(--cv-frame-max));
-
-  width: var(--cv-fw);
+.cv-frame {
+  width: min(100cqi, var(--cv-frame-max));
   margin-inline: auto;
-  padding: calc(var(--cv-fw) * 0.016) calc(var(--cv-fw) * 0.031)
-    calc(var(--cv-fw) * 0.048);
-  background: var(--cv-frame-outer);
-}
-
-.cv-frame-inner {
-  padding: 0 calc(var(--cv-fw) * 0.011) calc(var(--cv-fw) * 0.022);
-  background: var(--cv-frame-inner);
 }
 
 .cv-preview-sheet {
@@ -496,7 +477,10 @@ body {
   aspect-ratio: 210 / 297;
   overflow: hidden;
   background: var(--cv-paper);
-  border-radius: 3px;
+  border-radius: 2px;
+  box-shadow:
+    0 1px 2px rgb(28 25 23 / 0.06),
+    0 8px 24px rgb(28 25 23 / 0.1);
 }
 
 .cv-preview-pages {
@@ -600,18 +584,6 @@ body {
   color: var(--cv-muted);
 }
 
-/* Header: name, then email, then each URL row on its own line. */
-.editor-card-body > [data-field="name"],
-.editor-card-body > [data-field="email"],
-.editor-card-body > .editor-entry[data-field="url"] {
-  width: 100%;
-}
-
-.editor-entry[data-field="url"] {
-  width: 100%;
-  max-width: 100%;
-}
-
 /* ---------- Field groups: a real grid ---------- */
 
 .editor-field-group {
@@ -629,30 +601,6 @@ body {
 
 .editor-field-group--role-company > * {
   grid-column: span 2;
-}
-
-/* Project title and URL use the same two columns as role and company. */
-.editor-field-group:has(> [data-field="title"]):has(> [data-field="url"]) > [data-field="title"],
-.editor-field-group:has(> [data-field="title"]):has(> [data-field="url"]) > [data-field="url"],
-.editor-entry:has(> [data-field="title"]):has(> [data-field="url"]) > [data-field="title"],
-.editor-entry:has(> [data-field="title"]):has(> [data-field="url"]) > [data-field="url"] {
-  grid-column: span 2;
-}
-
-.editor-entry:has(> [data-field="title"]):has(> [data-field="url"]) {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  column-gap: 0.9rem;
-  align-items: end;
-}
-
-.editor-entry:has(> [data-field="title"]):has(> [data-field="url"]) > :not([data-field="title"]):not([data-field="url"]) {
-  grid-column: 1 / -1;
-}
-
-.editor-field-group > [data-field="name"],
-.editor-field-group > [data-field="email"] {
-  grid-column: 1 / -1;
 }
 
 .editor-field-group--location-start > [data-field="location"] {
@@ -676,34 +624,10 @@ body {
   grid-column: 3 / span 2;
 }
 
-/* Month and year fill the row as two columns. No empty Present cell. */
-.editor-field-group--graduated > [data-field="graduated-month"] {
-  grid-column: 1 / span 2;
-}
-
-.editor-field-group--graduated > [data-field="graduated-year"] {
-  grid-column: 3 / span 2;
-}
-
 /* Below roughly 24rem of column width the 4-column rhythm gets too tight. */
 @container (max-width: 24rem) {
   .editor-field-group--role-company > * {
     grid-column: 1 / -1;
-  }
-
-  .editor-field-group:has(> [data-field="title"]):has(> [data-field="url"]) > [data-field="title"],
-  .editor-field-group:has(> [data-field="title"]):has(> [data-field="url"]) > [data-field="url"],
-  .editor-entry:has(> [data-field="title"]):has(> [data-field="url"]) > [data-field="title"],
-  .editor-entry:has(> [data-field="title"]):has(> [data-field="url"]) > [data-field="url"] {
-    grid-column: 1 / -1;
-  }
-
-  .editor-field-group--graduated > [data-field="graduated-month"] {
-    grid-column: 1 / span 2;
-  }
-
-  .editor-field-group--graduated > [data-field="graduated-year"] {
-    grid-column: 3 / span 2;
   }
 
   .editor-field-group--location-start > [data-field="location"] {
@@ -727,17 +651,9 @@ body {
   .editor-field-group--halves > * {
     grid-column: 1 / -1;
   }
-
-  .editor-field-group--graduated > [data-field="graduated-month"] {
-    grid-column: 1 / span 2;
-  }
-
-  .editor-field-group--graduated > [data-field="graduated-year"] {
-    grid-column: 3 / span 2;
-  }
 }
 
-/* ---------- Inputs and selects ---------- */
+/* ---------- Inputs, textarea, selects ---------- */
 
 .editor-form
   :where(input:not([type="checkbox"]):not([type="radio"]), textarea, select) {
@@ -757,6 +673,15 @@ body {
   border: 1px solid var(--cv-line);
   border-radius: var(--cv-radius-field);
   text-overflow: ellipsis;
+}
+
+.editor-form textarea {
+  height: 5.66rem;
+  margin: 0 0 0.35rem;
+  padding: 0.6rem 0.67rem;
+  line-height: 1.5;
+  text-overflow: clip;
+  resize: vertical;
 }
 
 .editor-form select {

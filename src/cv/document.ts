@@ -1,12 +1,12 @@
-export interface CvLink {
-  id: string
-  url: string
-}
+// Sections follow design/design-example.pdf: header, summary, technical
+// proficiencies, experience, education, links, expertise, and languages.
 
 export interface CvHeader {
   name: string
+  title: string
+  location: string
   email: string
-  links: CvLink[]
+  phone: string
 }
 
 export interface TechnicalProficiency {
@@ -24,38 +24,48 @@ export interface ExperienceRole {
   // "" or the word Present.
   end: string
   bullets: string[]
-}
-
-export interface ProjectEntry {
-  id: string
-  title: string
-  url: string
-  bullets: string[]
+  technologies: string
 }
 
 export interface EducationEntry {
   id: string
   credential: string
   institution: string
-  graduated: string
+  // A four-digit year or "".
+  start: string
+  end: string
+}
+
+export interface CvLink {
+  id: string
+  label: string
+  url: string
 }
 
 export interface CvDocument {
   header: CvHeader
+  summary: string
   technicalProficiencies: TechnicalProficiency[]
   experience: ExperienceRole[]
-  projects: ProjectEntry[]
   education: EducationEntry[]
+  links: CvLink[]
+  expertise: string[]
+  languages: string[]
 }
 
 export const blankCvDocument: CvDocument = {
   header: {
     name: '',
+    title: '',
+    location: '',
     email: '',
-    links: [],
+    phone: '',
   },
+  summary: '',
   technicalProficiencies: [],
   experience: [],
-  projects: [],
   education: [],
+  links: [],
+  expertise: [],
+  languages: [],
 }

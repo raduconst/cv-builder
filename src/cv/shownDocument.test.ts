@@ -10,11 +10,8 @@ import {
 } from './shownDocument.ts'
 
 const whitespaceOnly = {
-  header: {
-    name: ' ',
-    email: '\n',
-    links: [{ id: 'link', url: '  ' }],
-  },
+  header: { name: ' ', title: '\t', location: ' ', email: '\n', phone: ' ' },
+  summary: ' \n ',
   technicalProficiencies: [{ id: 'skills', label: ' ', skills: '\t' }],
   experience: [
     {
@@ -25,20 +22,19 @@ const whitespaceOnly = {
       start: ' ',
       end: ' ',
       bullets: [' '],
+      technologies: ' ',
     },
   ],
-  projects: [{ id: 'project', title: ' ', url: ' \n ', bullets: ['\n'] }],
   education: [
-    { id: 'school', credential: ' ', institution: ' ', graduated: ' ' },
+    { id: 'school', credential: ' ', institution: ' ', start: ' ', end: ' ' },
   ],
+  links: [{ id: 'link', label: ' ', url: '  ' }],
+  expertise: [' '],
+  languages: ['\n'],
 } satisfies CvDocument
 
 const emptyRows = {
-  header: {
-    name: '',
-    email: '',
-    links: [{ id: 'link', url: '' }],
-  },
+  ...blankCvDocument,
   technicalProficiencies: [{ id: 'skills', label: '', skills: '' }],
   experience: [
     {
@@ -49,34 +45,26 @@ const emptyRows = {
       start: '',
       end: '',
       bullets: [''],
+      technologies: '',
     },
   ],
-  projects: [{ id: 'project', title: '', url: '', bullets: [] }],
-  education: [{ id: 'school', credential: '', institution: '', graduated: '' }],
+  education: [
+    { id: 'school', credential: '', institution: '', start: '', end: '' },
+  ],
+  links: [{ id: 'link', label: '', url: '' }],
+  expertise: [''],
+  languages: [''],
 } satisfies CvDocument
 
 // linkDisplay drops a scheme with nothing left to draw. CvPdf uses that result.
 const droppedUrl = {
   ...blankCvDocument,
-  header: {
-    name: '',
-    email: '',
-    links: [{ id: 'header-scheme', url: 'https://' }],
-  },
-  projects: [
-    { id: 'project-scheme', title: '', url: 'https://', bullets: [] },
-  ],
+  links: [{ id: 'scheme', label: '', url: 'https://' }],
 } satisfies CvDocument
 
 const oneVisibleSection = [
-  {
-    ...blankCvDocument,
-    header: {
-      name: 'Ada',
-      email: ' ',
-      links: [{ id: 'scheme', url: 'https://' }],
-    },
-  },
+  { ...blankCvDocument, header: { ...blankCvDocument.header, title: 'Engineer' } },
+  { ...blankCvDocument, summary: 'Builds things.' },
   {
     ...blankCvDocument,
     technicalProficiencies: [{ id: 'skills', label: ' ', skills: 'TypeScript' }],
@@ -92,30 +80,25 @@ const oneVisibleSection = [
         start: '',
         end: '',
         bullets: [' '],
+        technologies: '',
       },
     ],
   },
   {
     ...blankCvDocument,
-    projects: [{ id: 'project', title: '', url: '', bullets: ['Shipped it'] }],
-  },
-  {
-    ...blankCvDocument,
     education: [
-      { id: 'school', credential: '', institution: '', graduated: '2019' },
+      { id: 'school', credential: '', institution: '', start: '', end: '2019' },
     ],
   },
+  { ...blankCvDocument, links: [{ id: 'link', label: 'Portfolio', url: '' }] },
+  { ...blankCvDocument, expertise: ['Design systems'] },
+  { ...blankCvDocument, languages: ['Portuguese'] },
 ] satisfies CvDocument[]
 
 function presentSections(document: CvDocument): number {
-  const sections = cvSections(document)
-  return [
-    sections.header,
-    sections.skills,
-    sections.experience,
-    sections.projects,
-    sections.education,
-  ].filter((section) => section !== null).length
+  return Object.values(cvSections(document)).filter(
+    (section) => section !== null,
+  ).length
 }
 
 function expectSampleOnlyWhenAllowed(document: CvDocument) {

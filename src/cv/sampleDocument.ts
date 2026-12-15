@@ -6,18 +6,19 @@ import type { CvDocument } from './document.ts'
 export const sampleCvDocument: CvDocument = {
   header: {
     name: 'Elena Varga',
+    title: 'Software Engineer',
+    location: 'Lyon, France',
     email: 'elena.varga@example.com',
-    links: [
-      { id: 'portfolio', url: 'https://example.com/' },
-      { id: 'github', url: 'github.com/elenavarga' },
-    ],
+    phone: '+33 1 09 00 00 00',
   },
+  summary:
+    'Software engineer who builds billing and payment systems that stay easy to debug. I like small services, clear logs, and tests that explain the bug they caught.',
   technicalProficiencies: [
     {
       id: 'languages',
       label: 'Languages and tools',
       skills:
-        'TypeScript, JavaScript, React, Node.js, PostgreSQL, SQL, REST, Git, Docker, testing, CI, HTML, CSS, Linux, debugging, code review, API design',
+        'TypeScript, JavaScript, React, Node.js, PostgreSQL, SQL, REST, Git, Docker, testing, CI, HTML, CSS, Linux',
     },
   ],
   experience: [
@@ -27,11 +28,12 @@ export const sampleCvDocument: CvDocument = {
       company: 'Northline',
       location: 'Remote',
       start: 'June 2024',
-      end: '',
+      end: 'Present',
       bullets: [
         'Shipped a billing API in TypeScript that the web app and the admin tool both call.',
         'Cut a slow report by moving the filter into PostgreSQL and covering it with a test.',
       ],
+      technologies: 'TypeScript, Node.js, PostgreSQL',
     },
     {
       id: 'harbor-systems',
@@ -39,22 +41,12 @@ export const sampleCvDocument: CvDocument = {
       company: 'Harbor Systems',
       location: 'Lyon',
       start: 'Jan 2020',
-      end: 'Sept 2024',
+      end: 'May 2024',
       bullets: [
         'Replaced a nightly script with a job that retries failed payments and records the last error.',
         'Added request logs so the next on-call shift could see which deploy had broken checkout.',
       ],
-    },
-  ],
-  projects: [
-    {
-      id: 'job-runner',
-      title: 'Job runner',
-      url: 'https://example.com/jobs/',
-      bullets: [
-        'A small queue that runs background work and shows the last failure next to the job.',
-        'Used for payment retries, with the source in the same repository as the API.',
-      ],
+      technologies: '',
     },
   ],
   education: [
@@ -62,7 +54,14 @@ export const sampleCvDocument: CvDocument = {
       id: 'lyon',
       credential: 'BSc Computer Science',
       institution: 'University of Lyon',
-      graduated: 'July 2019',
+      start: '2016',
+      end: '2019',
     },
   ],
+  links: [
+    { id: 'portfolio', label: 'Portfolio', url: 'https://example.com/' },
+    { id: 'github', label: 'GitHub', url: 'github.com/elenavarga' },
+  ],
+  expertise: ['API design', 'Payments', 'Debugging'],
+  languages: ['English', 'French'],
 }

@@ -19,15 +19,17 @@ function section(title: string, lines: string[]): string[] {
   return lines.length === 0 ? [] : [title, ...lines, '']
 }
 
-// The email stays out on purpose: it does not help a job match and the text
-// leaves the browser.
+// Email and phone stay out on purpose: they do not help a job match and the
+// text leaves the browser.
 function headerLines(header: CvDocument['header']): string[] {
-  const name = clean(header.name)
-  const links = header.links.map((link) => clean(link.url)).filter((url) => url !== '')
   return [
-    ...(name === '' ? [] : [`Name: ${name}`]),
-    ...(links.length === 0 ? [] : [`Links: ${links.join(', ')}`]),
-  ]
+    ['Name', header.name],
+    ['Title', header.title],
+    ['Location', header.location],
+  ].flatMap(([label, value]) => {
+    const kept = clean(value)
+    return kept === '' ? [] : [`${label}: ${kept}`]
+  })
 }
 
 function skillLines(skills: CvDocument['technicalProficiencies']): string[] {
@@ -43,14 +45,12 @@ function experienceLines(experience: CvDocument['experience']): string[] {
       [joinNonEmpty([role.role, role.company], ' at '), role.location, dates],
       ' | ',
     )
-    return title === '' ? [] : [title, ...bulletLines(role.bullets)]
-  })
-}
-
-function projectLines(projects: CvDocument['projects']): string[] {
-  return projects.flatMap((project) => {
-    const title = joinNonEmpty([project.title, project.url], ' | ')
-    return title === '' ? [] : [title, ...bulletLines(project.bullets)]
+    const technologies = clean(role.technologies)
+    const lines = [
+      ...bulletLines(role.bullets),
+      ...(technologies === '' ? [] : [`Technologies: ${technologies}`]),
+    ]
+    return title === '' && lines.length === 0 ? [] : [title, ...lines].filter((line) => line !== '')
   })
 }
 
@@ -58,21 +58,39 @@ function educationLines(education: CvDocument['education']): string[] {
   return education
     .map((entry) =>
       joinNonEmpty(
-        [joinNonEmpty([entry.credential, entry.institution], ' at '), entry.graduated],
+        [
+          joinNonEmpty([entry.credential, entry.institution], ' at '),
+          joinNonEmpty([entry.start, entry.end], ' to '),
+        ],
         ' | ',
       ),
     )
     .filter((line) => line !== '')
 }
 
+function linkLines(links: CvDocument['links']): string[] {
+  return links
+    .map((link) => joinNonEmpty([link.label, link.url], ': '))
+    .filter((line) => line !== '')
+}
+
+function listLines(items: string[]): string[] {
+  const kept = items.map(clean).filter((item) => item !== '')
+  return kept.length === 0 ? [] : [kept.join(', ')]
+}
+
 // Flattens the whole CV to compact plain text for the job-match request.
 export function cvToText(cv: CvDocument): string {
+  const summary = clean(cv.summary)
   return [
     ...section('HEADER', headerLines(cv.header)),
+    ...section('SUMMARY', summary === '' ? [] : [summary]),
     ...section('SKILLS', skillLines(cv.technicalProficiencies)),
     ...section('EXPERIENCE', experienceLines(cv.experience)),
-    ...section('PROJECTS', projectLines(cv.projects)),
     ...section('EDUCATION', educationLines(cv.education)),
+    ...section('LINKS', linkLines(cv.links)),
+    ...section('EXPERTISE', listLines(cv.expertise)),
+    ...section('LANGUAGES', listLines(cv.languages)),
   ]
     .join('\n')
     .trim()

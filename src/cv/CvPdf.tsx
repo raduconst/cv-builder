@@ -1,4 +1,4 @@
-import { Document, Font, Link, Page, StyleSheet, Text, View } from '@react-pdf/renderer'
+import { Document, Font, Link, Page, Path, StyleSheet, Svg, Text, View } from '@react-pdf/renderer'
 import type { Style } from '@react-pdf/types'
 import type { ReactNode } from 'react'
 import type { CvDocument } from './document.ts'
@@ -6,10 +6,11 @@ import { PDF_SANS_FAMILY, PDF_SERIF_FAMILY } from './pdfFonts.ts'
 import {
   cvSections,
   type ContactItem,
+  type ContactKind,
   type EducationView,
   type ExperienceView,
   type HeaderView,
-  type ProjectView,
+  type LinkView,
 } from './sections.ts'
 
 const ink = '#1C1917'
@@ -64,15 +65,36 @@ const styles = StyleSheet.create({
   name: {
     fontFamily: PDF_SERIF_FAMILY,
     fontWeight: 600,
-    fontSize: 16,
+    fontSize: 18,
     lineHeight: 1.15,
     color: ink,
   },
-  contactLine: {
+  title: {
     marginTop: 3,
-    fontSize: bodySize,
-    lineHeight: bodyLine,
+    fontSize: 10.5,
+    lineHeight: 1.3,
     color: titleGray,
+  },
+  contactRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    marginTop: 6,
+  },
+  contactItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginRight: 13,
+    maxWidth: '100%',
+  },
+  mark: {
+    marginRight: 4,
+  },
+  contactText: {
+    fontSize: 8,
+    lineHeight: 1.3,
+    color: titleGray,
+    flexShrink: 1,
   },
   contactLink: {
     color: titleGray,
@@ -81,7 +103,7 @@ const styles = StyleSheet.create({
   rule: {
     height: 0.7,
     backgroundColor: ruleGray,
-    marginTop: 6,
+    marginTop: 10,
     marginBottom: 0,
   },
   section: {
@@ -125,8 +147,28 @@ const styles = StyleSheet.create({
     flexShrink: 0,
     width: '42%',
   },
-  urlLink: {
+  meta: {
     color: metaGray,
+  },
+  techLine: {
+    marginTop: lineGap,
+    color: metaGray,
+  },
+  band: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+  },
+  bandColumn: {
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 0,
+    minWidth: 0,
+  },
+  bandGap: {
+    marginLeft: 12,
+  },
+  textLink: {
+    color: bodyInk,
     textDecoration: 'none',
   },
   strong: {
@@ -206,18 +248,64 @@ function Section({
   )
 }
 
-function ContactLine({ items }: { items: readonly ContactItem[] }) {
+// Filled glyphs drawn in the document. Each viewBox is cropped to its glyph
+// so the icon boxes below carry the real proportions.
+const contactMark: Record<
+  ContactKind,
+  { d: string; viewBox: string; width: number; height: number }
+> = {
+  location: {
+    d: 'M172.3 501.7C27 291 0 269.4 0 192 0 86 86 0 192 0s192 86 192 192c0 77.4-27 99-172.3 309.7-9.5 13.8-29.9 13.8-39.4 0zM192 272c44.2 0 80-35.8 80-80s-35.8-80-80-80-80 35.8-80 80 35.8 80 80 80z',
+    viewBox: '0 0 384 512',
+    width: 6,
+    height: 8,
+  },
+  email: {
+    d: 'M502.3 190.8c3.9-3.1 9.7-.2 9.7 4.7V400c0 26.5-21.5 48-48 48H48c-26.5 0-48-21.5-48-48V195.6c0-5 5.7-7.8 9.7-4.7 22.4 17.4 52.1 39.5 154.1 113.6 21.1 15.4 56.7 47.8 92.2 47.6 35.7.3 72-32.8 92.3-47.6 102-74.1 131.6-96.3 154-113.7zM256 320c23.2.4 56.6-29.2 73.4-41.4 132.7-96.3 142.8-104.7 173.4-128.7 5.8-4.5 9.2-11.5 9.2-18.9v-19c0-26.5-21.5-48-48-48H48C21.5 64 0 85.5 0 112v19c0 7.4 3.4 14.3 9.2 18.9 30.6 23.9 40.7 32.4 173.4 128.7 16.8 12.2 50.2 41.8 73.4 41.4z',
+    viewBox: '0 64 512 384',
+    width: 8,
+    height: 6,
+  },
+  phone: {
+    d: 'M493.4 24.6l-104-24c-11.3-2.6-22.9 3.3-27.5 13.9l-48 112c-4.2 9.8-1.4 21.3 6.9 28l60.6 49.6c-36 76.7-98.9 140.5-177.2 177.2l-49.6-60.6c-6.8-8.3-18.2-11.1-28-6.9l-112 48C3.9 366.5-2 378.1.6 389.4l24 104C27.1 504.2 36.7 512 48 512c256.1 0 464-207.5 464-464 0-11.2-7.7-20.9-18.6-23.4z',
+    viewBox: '0 0 512 512',
+    width: 7.5,
+    height: 7.5,
+  },
+}
+
+function ContactMark({ name }: { name: ContactKind }) {
+  const mark = contactMark[name]
   return (
-    <PdfText style={styles.contactLine}>
+    <Svg width={mark.width} height={mark.height} viewBox={mark.viewBox} style={styles.mark}>
+      <Path
+        d={mark.d}
+        fill={titleGray}
+        fillRule={name === 'phone' ? 'nonzero' : 'evenodd'}
+        transform={name === 'phone' ? 'translate(512 0) scale(-1 1)' : undefined}
+      />
+    </Svg>
+  )
+}
+
+function ContactRow({ items }: { items: readonly ContactItem[] }) {
+  return (
+    <View style={styles.contactRow}>
       {items.map((item, index) => (
-        <Text key={index} hyphenationCallback={keepWholeWord}>
-          {index > 0 ? ' | ' : ''}
-          <Link src={item.href} style={styles.contactLink}>
-            {item.text}
-          </Link>
-        </Text>
+        <View key={index} style={styles.contactItem}>
+          <ContactMark name={item.kind} />
+          <PdfText style={styles.contactText}>
+            {item.href === null ? (
+              item.text
+            ) : (
+              <Link src={item.href} style={styles.contactLink}>
+                {item.text}
+              </Link>
+            )}
+          </PdfText>
+        </View>
       ))}
-    </PdfText>
+    </View>
   )
 }
 
@@ -225,7 +313,8 @@ function HeaderBlock({ header }: { header: HeaderView }) {
   return (
     <View>
       {header.name !== null ? <PdfText style={styles.name}>{header.name}</PdfText> : null}
-      {header.contact.length > 0 ? <ContactLine items={header.contact} /> : null}
+      {header.title !== null ? <PdfText style={styles.title}>{header.title}</PdfText> : null}
+      {header.contact.length > 0 ? <ContactRow items={header.contact} /> : null}
       <View style={styles.rule} />
     </View>
   )
@@ -272,13 +361,17 @@ function EntryBlock({
   leading,
   trailing,
   bullets,
+  sub = null,
+  after = null,
 }: {
   first: boolean
   leading: string | null
   trailing: ReactNode
   bullets: readonly string[]
+  sub?: string | null
+  after?: string | null
 }) {
-  const hasLead = leading !== null || trailing !== null
+  const hasLead = leading !== null || trailing !== null || sub !== null
   const [firstBullet, ...rest] = bullets
   const following = hasLead ? rest : bullets
 
@@ -289,6 +382,7 @@ function EntryBlock({
           <View style={styles.split}>
             <View style={styles.grow}>
               {leading !== null ? <PdfText style={styles.strong}>{leading}</PdfText> : null}
+              {sub !== null ? <PdfText style={styles.meta}>{sub}</PdfText> : null}
             </View>
             {trailing}
           </View>
@@ -308,6 +402,9 @@ function EntryBlock({
           ))}
         </View>
       ) : null}
+      {after !== null ? (
+        <PdfText style={styles.techLine}>Technologies: {after}</PdfText>
+      ) : null}
     </View>
   )
 }
@@ -317,83 +414,127 @@ function ExperienceBlock({ role, first }: { role: ExperienceView; first: boolean
     <EntryBlock
       first={first}
       leading={role.headline}
+      sub={role.location}
       trailing={
         role.dates !== null ? <PdfText style={styles.trailing}>{role.dates}</PdfText> : null
       }
       bullets={role.bullets}
+      after={role.technologies}
     />
   )
 }
 
-function ProjectBlock({ project, first }: { project: ProjectView; first: boolean }) {
-  return (
-    <EntryBlock
-      first={first}
-      leading={project.title}
-      trailing={
-        project.url !== null ? (
-          <PdfText style={styles.trailing}>
-            <Link src={project.url.href} style={styles.urlLink}>
-              {project.url.text.replaceAll('/', '/\u00ad')}
-            </Link>
-          </PdfText>
-        ) : null
-      }
-      bullets={project.bullets}
-    />
-  )
-}
-
+// Credential in bold, then institution and years, as in the design.
 function EducationBlock({ entry, first }: { entry: EducationView; first: boolean }) {
   return (
-    <EntryBlock
-      first={first}
-      leading={entry.line}
-      trailing={
-        entry.graduated !== null ? (
-          <PdfText style={styles.trailing}>{entry.graduated}</PdfText>
-        ) : null
-      }
-      bullets={[]}
-    />
+    <View style={first ? undefined : styles.roleGap} wrap={false}>
+      <PdfText>
+        {entry.credential !== null ? <Text style={styles.strong}>{entry.credential}</Text> : null}
+        {entry.rest !== null ? `${entry.credential !== null ? ' \u00b7 ' : ''}${entry.rest}` : null}
+      </PdfText>
+    </View>
   )
 }
+
+function LinkLines({ links }: { links: readonly LinkView[] }) {
+  return (
+    <View>
+      {links.map((link, index) => (
+        <PdfText key={index} style={index === 0 ? undefined : styles.lineGap}>
+          {link.href === null ? (
+            link.text
+          ) : (
+            <Link src={link.href} style={styles.textLink}>
+              {link.text.replaceAll('/', '/\u00ad')}
+            </Link>
+          )}
+        </PdfText>
+      ))}
+    </View>
+  )
+}
+
+function StackedLines({ lines }: { lines: readonly string[] }) {
+  return (
+    <View>
+      {lines.map((line, index) => (
+        <PdfText key={index} style={index === 0 ? undefined : styles.lineGap}>
+          {line}
+        </PdfText>
+      ))}
+    </View>
+  )
+}
+
+// Links, expertise and languages sit side by side at the foot, as in the design.
+function ClosingBand({
+  links,
+  expertise,
+  languages,
+  afterRule,
+}: {
+  links: readonly LinkView[] | null
+  expertise: readonly string[] | null
+  languages: readonly string[] | null
+  afterRule: boolean
+}) {
+  const columns = [
+    links === null ? null : { title: 'Links', body: <LinkLines links={links} /> },
+    expertise === null ? null : { title: 'Expertise', body: <StackedLines lines={expertise} /> },
+    languages === null ? null : { title: 'Languages', body: <StackedLines lines={languages} /> },
+  ].flatMap((column) => (column === null ? [] : [column]))
+
+  if (columns.length === 0) return null
+
+  return (
+    <View style={[afterRule ? styles.sectionAfterRule : styles.section, styles.band]} wrap={false}>
+      {columns.map((column, index) => (
+        <View
+          key={column.title}
+          style={index === 0 ? styles.bandColumn : [styles.bandColumn, styles.bandGap]}
+        >
+          <Heading>{column.title}</Heading>
+          {column.body}
+        </View>
+      ))}
+    </View>
+  )
+}
+
+type SectionKey = 'summary' | 'proficiencies' | 'experience' | 'education' | 'band'
 
 export function CvPdf({ document }: { document: CvDocument }) {
   const sections = cvSections(document)
-  const lead =
-    sections.header === null
-      ? null
-      : sections.skills !== null
-        ? 'skills'
-        : sections.experience !== null
-          ? 'experience'
-          : sections.projects !== null
-            ? 'projects'
-            : sections.education !== null
-              ? 'education'
-              : null
+  const present: Record<SectionKey, boolean> = {
+    summary: sections.summary !== null,
+    proficiencies: sections.technicalProficiencies !== null,
+    experience: sections.experience !== null,
+    education: sections.education !== null,
+    band:
+      sections.links !== null || sections.expertise !== null || sections.languages !== null,
+  }
+  const order: SectionKey[] = ['summary', 'proficiencies', 'experience', 'education', 'band']
+  // Only the first section under the header rule uses the shorter gap.
+  const lead = sections.header === null ? null : (order.find((key) => present[key]) ?? null)
 
   return (
     <Document title={sections.header?.name ?? undefined}>
       <Page size="A4" style={styles.page} wrap>
         {sections.header !== null ? <HeaderBlock header={sections.header} /> : null}
-        {sections.skills !== null ? (
-          <Section title="Skills" afterRule={lead === 'skills'}>
-            <Proficiencies lines={sections.skills} />
+        {sections.summary !== null ? (
+          <Section title="Summary" afterRule={lead === 'summary'}>
+            <PdfText>{sections.summary}</PdfText>
+          </Section>
+        ) : null}
+        {sections.technicalProficiencies !== null ? (
+          <Section title="Technical proficiencies" afterRule={lead === 'proficiencies'}>
+            <Proficiencies lines={sections.technicalProficiencies} />
           </Section>
         ) : null}
         {sections.experience !== null ? (
           <Section title="Experience" afterRule={lead === 'experience'}>
             {sections.experience.map((role, index) => (
               <ExperienceBlock key={index} role={role} first={index === 0} />
-            ))}
-          </Section>
-        ) : null}
-        {sections.projects !== null ? (
-          <Section title="Projects" afterRule={lead === 'projects'}>
-            {sections.projects.map((project, index) => (
-              <ProjectBlock key={index} project={project} first={index === 0} />
             ))}
           </Section>
         ) : null}
@@ -404,6 +545,12 @@ export function CvPdf({ document }: { document: CvDocument }) {
             ))}
           </Section>
         ) : null}
+        <ClosingBand
+          links={sections.links}
+          expertise={sections.expertise}
+          languages={sections.languages}
+          afterRule={lead === 'band'}
+        />
       </Page>
     </Document>
   )

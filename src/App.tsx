@@ -107,6 +107,28 @@ function CheckIcon() {
   )
 }
 
+function DocumentIcon() {
+  return (
+    <svg
+      className="cv-icon"
+      viewBox="0 0 16 16"
+      width="12"
+      height="12"
+      fill="currentColor"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M4 1.5h5l3.5 3.5v9a1 1 0 0 1-1 1h-7.5a1 1 0 0 1-1-1v-11.5a1 1 0 0 1 1-1z" />
+      <path
+        d="M5.5 8.5h5M5.5 11h5"
+        stroke="var(--cv-ink)"
+        strokeWidth="1.2"
+        strokeLinecap="round"
+      />
+    </svg>
+  )
+}
+
 function MagnifierIcon() {
   return (
     <svg
@@ -311,7 +333,7 @@ export default function App() {
       <header className="cv-bar">
         <div className="cv-brand">
           <span className="cv-logo" aria-hidden="true">
-            B
+            <DocumentIcon />
           </span>
           <h1 className="cv-wordmark">CV Builder</h1>
         </div>
@@ -426,13 +448,11 @@ export default function App() {
             <MagnifierIcon />
             Live preview
           </span>
-          <div className="cv-frame-outer">
-            <div className="cv-frame-inner">
-              <div className="cv-preview-sheet">
-                <PdfPreview
-                  document={shownDocument(previewDocument, sampleAllowed)}
-                />
-              </div>
+          <div className="cv-frame">
+            <div className="cv-preview-sheet">
+              <PdfPreview
+                document={shownDocument(previewDocument, sampleAllowed)}
+              />
             </div>
           </div>
         </section>

@@ -1,8 +1,10 @@
 // Storage and a chosen JSON file are the same record: { version, document }.
 // version sits beside the document. CvDocument has no version field.
 // ExperienceRole.end stays a string. "" and "Present" are both kept.
-// Version 2 is the current document. Version 1 is mapped in memory.
-// Loading a version 1 record does not write or remove storage.
+// Version 3 is the current document, with the sections of the design.
+// Version 1 had the same sections and is read with canonical job months.
+// Version 2 (header links, projects, one graduation date) is mapped in memory.
+// Loading an older record does not write or remove storage.
 // A throw from the store is caught here.
 
 import { canonicalMonthYear } from '../editor/jobDate.ts'
@@ -13,13 +15,13 @@ import {
   type CvLink,
   type EducationEntry,
   type ExperienceRole,
-  type ProjectEntry,
   type TechnicalProficiency,
 } from './document.ts'
 
 const STORAGE_KEY = 'cv-builder'
-const RECORD_VERSION = 2
-const LEGACY_VERSION = 1
+const RECORD_VERSION = 3
+const VERSION_2 = 2
+const VERSION_1 = 1
 
 export interface CvStore {
   getItem(key: string): string | null
@@ -32,33 +34,24 @@ export interface LoadedCv {
   matched: boolean
 }
 
-interface LegacyLink {
+interface Version2Project {
   id: string
-  label: string
+  title: string
   url: string
+  bullets: string[]
 }
 
-interface LegacyDocument {
-  header: {
-    name: string
-    title: string
-    location: string
-    email: string
-    phone: string
-  }
-  summary: string
+interface Version2Document {
+  header: { name: string; email: string; links: Array<{ id: string; url: string }> }
   technicalProficiencies: TechnicalProficiency[]
-  experience: Array<ExperienceRole & { technologies: string }>
+  experience: Array<Omit<ExperienceRole, 'technologies'>>
+  projects: Version2Project[]
   education: Array<{
     id: string
     credential: string
     institution: string
-    start: string
-    end: string
+    graduated: string
   }>
-  links: LegacyLink[]
-  expertise: string[]
-  languages: string[]
 }
 
 function rejected(): LoadedCv {
@@ -114,126 +107,25 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function readRecord(value: unknown): CvDocument | null {
   if (!isRecord(value)) return null
   if (value.version === RECORD_VERSION) return readDocument(value.document)
-  if (value.version === LEGACY_VERSION) return readLegacy(value.document)
+  if (value.version === VERSION_2) return readVersion2(value.document)
+  if (value.version === VERSION_1) {
+    const document = readDocument(value.document)
+    return document === null ? null : withCanonicalMonths(document)
+  }
   return null
 }
 
 function readDocument(value: unknown): CvDocument | null {
   if (!isRecord(value)) return null
   const header = readHeader(value.header)
-  const technicalProficiencies = readItems(
-    value.technicalProficiencies,
-    readProficiency,
-  )
-  const experience = readItems(value.experience, readExperience)
-  const projects = readItems(value.projects, readProject)
-  const education = readItems(value.education, readEducation)
-  if (
-    header === null ||
-    technicalProficiencies === null ||
-    experience === null ||
-    projects === null ||
-    education === null
-  ) {
-    return null
-  }
-  return { header, technicalProficiencies, experience, projects, education }
-}
-
-function readHeader(value: unknown): CvHeader | null {
-  if (!isRecord(value)) return null
-  const { name, email } = value
-  const links = readItems(value.links, readLink)
-  if (typeof name !== 'string' || typeof email !== 'string' || links === null) {
-    return null
-  }
-  return { name, email, links }
-}
-
-function readProficiency(value: unknown): TechnicalProficiency | null {
-  if (!isRecord(value)) return null
-  const { id, label, skills } = value
-  if (
-    typeof id !== 'string' ||
-    typeof label !== 'string' ||
-    typeof skills !== 'string'
-  ) {
-    return null
-  }
-  return { id, label, skills }
-}
-
-function readExperience(value: unknown): ExperienceRole | null {
-  if (!isRecord(value)) return null
-  const { id, role, company, location, start, end, bullets } = value
-  const readBullets = readStrings(bullets)
-  if (
-    typeof id !== 'string' ||
-    typeof role !== 'string' ||
-    typeof company !== 'string' ||
-    typeof location !== 'string' ||
-    typeof start !== 'string' ||
-    typeof end !== 'string' ||
-    readBullets === null
-  ) {
-    return null
-  }
-  return { id, role, company, location, start, end, bullets: readBullets }
-}
-
-function readProject(value: unknown): ProjectEntry | null {
-  if (!isRecord(value)) return null
-  const { id, title, url, bullets } = value
-  const readBullets = readStrings(bullets)
-  if (
-    typeof id !== 'string' ||
-    typeof title !== 'string' ||
-    typeof url !== 'string' ||
-    readBullets === null
-  ) {
-    return null
-  }
-  return { id, title, url, bullets: readBullets }
-}
-
-function readEducation(value: unknown): EducationEntry | null {
-  if (!isRecord(value)) return null
-  const { id, credential, institution, graduated } = value
-  if (
-    typeof id !== 'string' ||
-    typeof credential !== 'string' ||
-    typeof institution !== 'string' ||
-    typeof graduated !== 'string'
-  ) {
-    return null
-  }
-  return { id, credential, institution, graduated }
-}
-
-function readLink(value: unknown): CvLink | null {
-  if (!isRecord(value)) return null
-  const { id, url } = value
-  if (typeof id !== 'string' || typeof url !== 'string') return null
-  return { id, url }
-}
-
-function readLegacy(value: unknown): CvDocument | null {
-  const legacy = readLegacyDocument(value)
-  if (legacy === null) return null
-  return mapLegacyDocument(legacy)
-}
-
-function readLegacyDocument(value: unknown): LegacyDocument | null {
-  if (!isRecord(value)) return null
-  const header = readLegacyHeader(value.header)
   const { summary } = value
   const technicalProficiencies = readItems(
     value.technicalProficiencies,
     readProficiency,
   )
-  const experience = readItems(value.experience, readLegacyExperience)
-  const education = readItems(value.education, readLegacyEducation)
-  const links = readItems(value.links, readLegacyLink)
+  const experience = readItems(value.experience, readExperience)
+  const education = readItems(value.education, readEducation)
+  const links = readItems(value.links, readLink)
   const expertise = readStrings(value.expertise)
   const languages = readStrings(value.languages)
   if (
@@ -260,7 +152,7 @@ function readLegacyDocument(value: unknown): LegacyDocument | null {
   }
 }
 
-function readLegacyHeader(value: unknown): LegacyDocument['header'] | null {
+function readHeader(value: unknown): CvHeader | null {
   if (!isRecord(value)) return null
   const { name, title, location, email, phone } = value
   if (
@@ -275,19 +167,48 @@ function readLegacyHeader(value: unknown): LegacyDocument['header'] | null {
   return { name, title, location, email, phone }
 }
 
-function readLegacyExperience(
-  value: unknown,
-): LegacyDocument['experience'][number] | null {
+function readProficiency(value: unknown): TechnicalProficiency | null {
   if (!isRecord(value)) return null
-  const role = readExperience(value)
+  const { id, label, skills } = value
+  if (
+    typeof id !== 'string' ||
+    typeof label !== 'string' ||
+    typeof skills !== 'string'
+  ) {
+    return null
+  }
+  return { id, label, skills }
+}
+
+function readRole(
+  value: unknown,
+): Omit<ExperienceRole, 'technologies'> | null {
+  if (!isRecord(value)) return null
+  const { id, role, company, location, start, end, bullets } = value
+  const readBullets = readStrings(bullets)
+  if (
+    typeof id !== 'string' ||
+    typeof role !== 'string' ||
+    typeof company !== 'string' ||
+    typeof location !== 'string' ||
+    typeof start !== 'string' ||
+    typeof end !== 'string' ||
+    readBullets === null
+  ) {
+    return null
+  }
+  return { id, role, company, location, start, end, bullets: readBullets }
+}
+
+function readExperience(value: unknown): ExperienceRole | null {
+  if (!isRecord(value)) return null
+  const role = readRole(value)
   const { technologies } = value
   if (role === null || typeof technologies !== 'string') return null
   return { ...role, technologies }
 }
 
-function readLegacyEducation(
-  value: unknown,
-): LegacyDocument['education'][number] | null {
+function readEducation(value: unknown): EducationEntry | null {
   if (!isRecord(value)) return null
   const { id, credential, institution, start, end } = value
   if (
@@ -302,7 +223,7 @@ function readLegacyEducation(
   return { id, credential, institution, start, end }
 }
 
-function readLegacyLink(value: unknown): LegacyLink | null {
+function readLink(value: unknown): CvLink | null {
   if (!isRecord(value)) return null
   const { id, label, url } = value
   if (
@@ -315,41 +236,151 @@ function readLegacyLink(value: unknown): LegacyLink | null {
   return { id, label, url }
 }
 
-// The stored version 1 string is left untouched. This builds the in-memory document.
-function mapLegacyDocument(legacy: LegacyDocument): CvDocument {
+function withCanonicalMonths(document: CvDocument): CvDocument {
   return {
-    header: {
-      name: legacy.header.name,
-      email: legacy.header.email,
-      links: legacy.links.flatMap((link) =>
-        link.url.trim() === '' ? [] : [{ id: link.id, url: link.url }],
-      ),
-    },
-    technicalProficiencies: legacy.technicalProficiencies,
-    experience: legacy.experience.map((role) => ({
-      id: role.id,
-      role: role.role,
-      company: role.company,
-      location: role.location,
+    ...document,
+    experience: document.experience.map((role) => ({
+      ...role,
       start: canonicalMonthYear(role.start),
       end: canonicalMonthYear(role.end),
-      bullets: role.bullets,
-    })),
-    projects: [],
-    education: legacy.education.map((entry) => ({
-      id: entry.id,
-      credential: entry.credential,
-      institution: entry.institution,
-      graduated: mappedGraduation(entry.start, entry.end),
     })),
   }
 }
 
-function mappedGraduation(start: string, end: string): string {
-  const opened = start.trim()
-  const closed = end.trim()
-  if (opened !== '' || closed === '') return ''
-  return canonicalMonthYear(closed)
+function readVersion2(value: unknown): CvDocument | null {
+  const document = readVersion2Document(value)
+  if (document === null) return null
+  return mapVersion2(document)
+}
+
+function readVersion2Document(value: unknown): Version2Document | null {
+  if (!isRecord(value)) return null
+  const header = readVersion2Header(value.header)
+  const technicalProficiencies = readItems(
+    value.technicalProficiencies,
+    readProficiency,
+  )
+  const experience = readItems(value.experience, readRole)
+  const projects = readItems(value.projects, readVersion2Project)
+  const education = readItems(value.education, readVersion2Education)
+  if (
+    header === null ||
+    technicalProficiencies === null ||
+    experience === null ||
+    projects === null ||
+    education === null
+  ) {
+    return null
+  }
+  return { header, technicalProficiencies, experience, projects, education }
+}
+
+function readVersion2Header(value: unknown): Version2Document['header'] | null {
+  if (!isRecord(value)) return null
+  const { name, email } = value
+  const links = readItems(value.links, (item) => {
+    if (!isRecord(item)) return null
+    const { id, url } = item
+    if (typeof id !== 'string' || typeof url !== 'string') return null
+    return { id, url }
+  })
+  if (typeof name !== 'string' || typeof email !== 'string' || links === null) {
+    return null
+  }
+  return { name, email, links }
+}
+
+function readVersion2Project(value: unknown): Version2Project | null {
+  if (!isRecord(value)) return null
+  const { id, title, url, bullets } = value
+  const readBullets = readStrings(bullets)
+  if (
+    typeof id !== 'string' ||
+    typeof title !== 'string' ||
+    typeof url !== 'string' ||
+    readBullets === null
+  ) {
+    return null
+  }
+  return { id, title, url, bullets: readBullets }
+}
+
+function readVersion2Education(
+  value: unknown,
+): Version2Document['education'][number] | null {
+  if (!isRecord(value)) return null
+  const { id, credential, institution, graduated } = value
+  if (
+    typeof id !== 'string' ||
+    typeof credential !== 'string' ||
+    typeof institution !== 'string' ||
+    typeof graduated !== 'string'
+  ) {
+    return null
+  }
+  return { id, credential, institution, graduated }
+}
+
+// The stored version 2 string is left untouched. This builds the in-memory
+// document. There is no Projects section any more, so each project keeps its
+// text as a role (title and bullets) and its address as a link.
+function mapVersion2(document: Version2Document): CvDocument {
+  return {
+    header: {
+      name: document.header.name,
+      title: '',
+      location: '',
+      email: document.header.email,
+      phone: '',
+    },
+    summary: '',
+    technicalProficiencies: document.technicalProficiencies,
+    experience: [
+      ...document.experience.map((role) => ({
+        ...role,
+        start: canonicalMonthYear(role.start),
+        end: canonicalMonthYear(role.end),
+        technologies: '',
+      })),
+      ...document.projects.map((project) => ({
+        id: project.id,
+        role: project.title,
+        company: '',
+        location: '',
+        start: '',
+        end: '',
+        bullets: project.bullets,
+        technologies: '',
+      })),
+    ],
+    education: document.education.map((entry) => ({
+      id: entry.id,
+      credential: entry.credential,
+      institution: entry.institution,
+      start: '',
+      end: graduationYear(entry.graduated),
+    })),
+    links: [
+      ...document.header.links.map((link) => ({
+        id: link.id,
+        label: '',
+        url: link.url,
+      })),
+      ...document.projects.flatMap((project) =>
+        project.url.trim() === ''
+          ? []
+          : [{ id: `${project.id}-link`, label: project.title, url: project.url }],
+      ),
+    ],
+    expertise: [],
+    languages: [],
+  }
+}
+
+// "June 2019" and "2019" both keep the year. Anything else is dropped.
+function graduationYear(graduated: string): string {
+  const year = graduated.trim().slice(-4)
+  return /^\d{4}$/.test(year) ? year : ''
 }
 
 function readItems<T>(
